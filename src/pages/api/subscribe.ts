@@ -231,7 +231,9 @@ function formatClock(totalSeconds: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-function buildTrafficSource(source: string, medium: string, referrer: string, entry = '', fbc = ''): string {
+function buildTrafficSource(
+  source: string, medium: string, referrer: string, entry = '', fbc = '', userAgent = '', ownHost = '',
+): string {
   const s = (source || '').toLowerCase().trim();
   const m = (medium || '').toLowerCase().trim();
 
@@ -240,10 +242,27 @@ function buildTrafficSource(source: string, medium: string, referrer: string, en
   // because the YouTube app usually sends no referrer at all.
   if (entry === 'get_started') return m === 'paid' ? 'YouTube Paid Ad' : 'YouTube';
 
+  // Meta's click token carries an "adid" marker (base64 YWRpZA / FkaWQ / hZGlk
+  // depending on byte alignment) when the click came from an ad, and nothing when it
+  // didn't. fbclid itself is attached to organic Meta clicks too — shares, comments,
+  // profile/bio links — so its mere presence is proof of a Meta-sourced visit, not
+  // proof of a paid one. This is only consulted below, once UTM and referrer have had
+  // first say, and it never overrides either.
+  const fbclid = (fbc || '').split('.').slice(3).join('.');
+  const fromAnAd = /YWRpZA|FkaWQ|hZGlk/.test(fbclid);
+
   // UTM-based labels take priority
   if (s) {
     if ((s === 'ig' || s === 'instagram') && m === 'paid') return 'Instagram Paid Ad';
     if ((s === 'fb' || s === 'facebook')  && m === 'paid') return 'Facebook Paid Ad';
+    // Meta fills utm_source from {{site_source_name}}: fb, ig, an, msg. The last two
+    // had no rule here and fell through to a raw, ugly "an / paid".
+    if (s === 'an')                                        return 'Audience Network Paid Ad';
+    if (s === 'msg' || s === 'messenger')                  return 'Messenger Paid Ad';
+    // Tagging a story link sticker with utm_medium=story lets it separate itself from
+    // the ads instead of both arriving untagged and indistinguishable.
+    if ((s === 'ig' || s === 'instagram') && m === 'story') return 'Instagram Story';
+    if ((s === 'fb' || s === 'facebook')  && m === 'story') return 'Facebook Story';
     if ((s === 'ig' || s === 'instagram'))                 return 'Instagram Organic';
     // The /get-started link in the YouTube description carries utm_source=youtube.
     if (s === 'youtube' || s === 'yt' || s === 'youtu.be') return m === 'paid' ? 'YouTube Paid Ad' : 'YouTube Organic';
@@ -253,26 +272,37 @@ function buildTrafficSource(source: string, medium: string, referrer: string, en
   }
 
   // Referrer fallback
+  let host = '';
   if (referrer) {
-    try {
-      const host = new URL(referrer).hostname.replace('www.', '');
-      if (host.includes('instagram.com'))                    return 'Instagram Organic';
-      if (host.includes('linkedin.com') || host.includes('lnkd.in')) return 'LinkedIn';
-      if (host.includes('facebook.com'))                     return 'Facebook Organic';
-      // youtu.be short links, and the Android app, which reports itself as
-      // android-app://com.google.android.youtube rather than a website.
-      if (host.includes('youtube') || host === 'youtu.be')   return 'YouTube Organic';
-      if (host.includes('google.com'))                       return 'Google Search';
-      return host;
-    } catch { return referrer; }
+    try { host = new URL(referrer).hostname.replace('www.', ''); } catch { /* keep '' */ }
+  }
+  // Our own pages are not a source — someone reading /terms and coming back is the
+  // same visit, and treating our own domain as a referrer would bury whichever real
+  // source actually brought them.
+  if (host && ownHost && host === ownHost.replace('www.', '')) host = '';
+
+  if (host) {
+    if (host.includes('instagram.com'))                    return fromAnAd ? 'Instagram Paid Ad' : 'Instagram Organic';
+    if (host.includes('linkedin.com') || host.includes('lnkd.in')) return 'LinkedIn';
+    if (host.includes('facebook.com'))                     return fromAnAd ? 'Facebook Paid Ad' : 'Facebook Organic';
+    // youtu.be short links, and the Android app, which reports itself as
+    // android-app://com.google.android.youtube rather than a website.
+    if (host.includes('youtube') || host === 'youtu.be')   return 'YouTube Organic';
+    if (host.includes('google.com'))                       return 'Google Search';
+    return host;
   }
 
-  // No UTM and no referrer — but Meta only attaches fbclid to links clicked from inside
-  // its own ad/app surfaces, so its presence still proves a Meta-sourced visit even when
-  // the ad itself wasn't UTM-tagged (or an in-app browser stripped the referrer entirely).
-  // Without this, that traffic silently falls into Direct Visit and looks like it never
+  // No tags and no referrer, which is what an in-app browser usually sends. The
+  // platform is still named in the user agent, so it need not be guessed blind.
+  if (/Instagram/i.test(userAgent))        return fromAnAd ? 'Instagram Paid Ad' : 'Instagram Organic';
+  if (/FBAN|FBAV|FB_IAB/i.test(userAgent)) return fromAnAd ? 'Facebook Paid Ad'  : 'Facebook Organic';
+
+  // No UTM, no referrer, no recognizable in-app user agent — but Meta only attaches
+  // fbclid to links clicked from inside its own ad/app surfaces, so its presence still
+  // proves a Meta-sourced visit even when the ad itself wasn't UTM-tagged. Without
+  // this, that traffic silently falls into Direct Visit and looks like it never
   // happened.
-  if (fbc) return 'Meta Paid Ad (Untagged)';
+  if (fbc) return fromAnAd ? 'Meta Paid Ad (Untagged)' : 'Meta Organic (Untagged)';
 
   return 'Direct Visit';
 }
@@ -540,6 +570,11 @@ export const POST: APIRoute = async ({ request }) => {
     const { name, email, phone, list, utm_source, utm_medium, utm_campaign, utm_content, utm_term, referrer, cta_popup, prev_email,
             headline, vsl_watched_seconds, vsl_furthest_seconds, vsl_duration_seconds } = body;
 
+    // For buildTrafficSource's in-app-browser fallback and its own-domain referrer
+    // filter — the request's own host, not a client-supplied one, so it can't be spoofed.
+    const requestUserAgent = request.headers.get('User-Agent') || '';
+    const requestHost = (() => { try { return new URL(request.url).hostname; } catch { return ''; } })();
+
     // Visitors who reach the sales page without going through the VSL/survey have no
     // contact info. Their buy click is still logged on the sheet as "Anonymous" with
     // its traffic source; there's no email, so Brevo and the de-dupe pass are skipped.
@@ -553,7 +588,7 @@ export const POST: APIRoute = async ({ request }) => {
         const isPaid = (utm_medium || '').toLowerCase().trim() === 'paid';
         const row = [
           'Anonymous', '', '', new Date().toLocaleDateString('en-GB'),
-          buildTrafficSource(utm_source || '', utm_medium || '', referrer || '', typeof body.entry === 'string' ? body.entry : '', cleanFbCookie(body.fbc)),
+          buildTrafficSource(utm_source || '', utm_medium || '', referrer || '', typeof body.entry === 'string' ? body.entry : '', cleanFbCookie(body.fbc), requestUserAgent, requestHost),
           isPaid ? (utm_campaign || '') : '',
           isPaid ? (utm_content  || '') : '',
           isPaid ? (utm_term     || '') : '',
@@ -669,7 +704,7 @@ export const POST: APIRoute = async ({ request }) => {
       const isPaid = (utm_medium || '').toLowerCase().trim() === 'paid';
       // 'let', not 'const': getCarriedAttribution (below, once the sheet token exists)
       // fills in whichever of these the current request itself has nothing for.
-      let trafficSource = buildTrafficSource(utm_source || '', utm_medium || '', referrer || '', typeof body.entry === 'string' ? body.entry : '', cleanFbCookie(body.fbc));
+      let trafficSource = buildTrafficSource(utm_source || '', utm_medium || '', referrer || '', typeof body.entry === 'string' ? body.entry : '', cleanFbCookie(body.fbc), requestUserAgent, requestHost);
       let campaignName   = isPaid ? (utm_campaign || '') : '';
       let creative       = isPaid ? (utm_content  || '') : '';
       let hook           = isPaid ? (utm_term     || '') : '';
