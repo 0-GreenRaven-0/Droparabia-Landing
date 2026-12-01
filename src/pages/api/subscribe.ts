@@ -307,6 +307,26 @@ function buildTrafficSource(
   return 'Direct Visit';
 }
 
+// How much a Traffic Source label actually tells us, so that moving a lead from one
+// sheet to the next can only ever replace a label with a better one. The submission that
+// performs a move usually carries no tags at all — sessionStorage may be gone, the
+// referrer is our own page, the fbc cookie may have expired — so without this the move
+// overwrites a known ad with whatever vaguer guess the bare request could manage.
+//   3  a known ad, whether named by UTM or detected from the click token
+//   2  a named source: Instagram Organic, Google Search, a referrer host
+//   1  Meta-sourced and nothing more than that
+//   0  nothing at all
+function sourceRank(label: string): number {
+  const l = (label || '').trim();
+  if (!l || l === 'Direct Visit') return 0;
+  // 'Paid Ad' covers everything this file writes now; the bare /\bpaid\b/ catches the
+  // older raw "<source> / <medium>" labels still sitting in the sheets, such as
+  // "an / paid", which a carried row can perfectly well hand back to us.
+  if (/Paid Ad/i.test(l) || /\bpaid\b/i.test(l)) return 3;
+  if (/\(Untagged\)/i.test(l))    return 1;
+  return 2;
+}
+
 // Emails are compared after trimming and lowercasing on both sides. Column B holds the
 // address exactly as it was submitted, whitespace and all, so comparing raw values makes
 // the lookup miss rows it should find.
@@ -585,13 +605,15 @@ export const POST: APIRoute = async ({ request }) => {
         return json({ success: false, error: `Unknown or unconfigured list: ${list}` }, 400);
       }
       if (credsJson) {
-        const isPaid = (utm_medium || '').toLowerCase().trim() === 'paid';
         const row = [
           'Anonymous', '', '', new Date().toLocaleDateString('en-GB'),
           buildTrafficSource(utm_source || '', utm_medium || '', referrer || '', typeof body.entry === 'string' ? body.entry : '', cleanFbCookie(body.fbc), requestUserAgent, requestHost),
-          isPaid ? (utm_campaign || '') : '',
-          isPaid ? (utm_content  || '') : '',
-          isPaid ? (utm_term     || '') : '',
+          // Kept as sent, for the same reason as the main row below: there is no email on
+          // an anonymous buy click, so nothing can carry these forward afterwards. If the
+          // tag is dropped here it is gone for good.
+          utm_campaign || '',
+          utm_content  || '',
+          utm_term     || '',
           '', typeof headline === 'string' ? headline : '', '', '', '',
           // No contact details on this row, but the click still has a time, an id and
           // whatever Meta cookies the visitor carried.
@@ -701,13 +723,19 @@ export const POST: APIRoute = async ({ request }) => {
     if (sheetId && credsJson) {
       const displayPhone = parsedPhone.display;
       const date         = new Date().toLocaleDateString('en-GB');
-      const isPaid = (utm_medium || '').toLowerCase().trim() === 'paid';
       // 'let', not 'const': getCarriedAttribution (below, once the sheet token exists)
       // fills in whichever of these the current request itself has nothing for.
       let trafficSource = buildTrafficSource(utm_source || '', utm_medium || '', referrer || '', typeof body.entry === 'string' ? body.entry : '', cleanFbCookie(body.fbc), requestUserAgent, requestHost);
-      let campaignName   = isPaid ? (utm_campaign || '') : '';
-      let creative       = isPaid ? (utm_content  || '') : '';
-      let hook           = isPaid ? (utm_term     || '') : '';
+      // Whatever tags the link carried, stored as sent. These were previously kept only
+      // when utm_medium was exactly "paid", which threw away the campaign ids on every
+      // other tagged link: story stickers (utm_medium=story), bio links, and any ad whose
+      // medium was spelled differently or left blank by whoever built the campaign. The
+      // ids are the only part of this row that cannot be worked out again later, so a tag
+      // we were handed is never discarded — the Traffic Source label above is what
+      // decides paid vs organic, and it does that from the click token, not from here.
+      let campaignName   = utm_campaign || '';
+      let creative       = utm_content  || '';
+      let hook           = utm_term     || '';
 
       // Which A/B/C hero hook was on screen when they signed up.
       const headlineVariant = typeof headline === 'string' ? headline : '';
@@ -753,12 +781,22 @@ export const POST: APIRoute = async ({ request }) => {
         // itself left: a real UTM/fbc on this submission is never overwritten.
         const carried = await getCarriedAttribution(email, token);
         if (carried) {
-          if (trafficSource === 'Direct Visit' && carried.trafficSource && carried.trafficSource !== 'Direct Visit') {
+          // Only ever trade up. The stored label wins when it says more than the one this
+          // request could work out for itself, and ties keep the current request so a
+          // genuine new ad click still replaces an older one. The previous version only
+          // did this when the request computed exactly 'Direct Visit', so a returning
+          // lead whose move resolved to anything else at all — 'Instagram Organic' off a
+          // referrer, 'Meta Organic (Untagged)' off a stale cookie — kept that vaguer
+          // label and, worse, fell past the three lines below and lost its campaign ids.
+          if (sourceRank(carried.trafficSource) > sourceRank(trafficSource)) {
             trafficSource = carried.trafficSource;
-            if (!campaignName) campaignName = carried.campaignName;
-            if (!creative)     creative     = carried.creative;
-            if (!hook)         hook         = carried.hook;
           }
+          // Filled in regardless of which label won: these ids cannot be reconstructed
+          // from anything else on the row, so a blank here is a permanent loss. A tag on
+          // the current request still takes precedence — this only fills gaps.
+          if (!campaignName) campaignName = carried.campaignName;
+          if (!creative)     creative     = carried.creative;
+          if (!hook)         hook         = carried.hook;
           if (!fbc && carried.fbc) fbc = carried.fbc;
           if (!fbp && carried.fbp) fbp = carried.fbp;
         }

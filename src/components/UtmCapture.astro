@@ -1,0 +1,58 @@
+---
+// Captures the link's UTM tags on arrival and hands them back to whichever form submits
+// later, however many pages later that is.
+//
+// Two stores, on purpose:
+//   sessionStorage — this tab's visit, which is what a normal funnel run reads.
+//   localStorage   — the last tagged visit, kept for 90 days to match Meta's own click
+//                    attribution window. Without it, closing the tab between the ad
+//                    click and the opt-in erased the campaign ids for good: the fbc
+//                    cookie survives that, but it carries no campaign name, so the lead
+//                    could only ever be labelled "(Untagged)" with nothing to join back
+//                    to Ads Manager.
+//
+// Read through window.daUtm(), never sessionStorage directly — the fallback lives there.
+// Every page that reads UTMs must include this component, or it reads a store nothing
+// ever filled. /survey and /the-ultimate-copy-program were doing exactly that.
+---
+
+<script is:inline>
+  (function () {
+    var KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
+    var TTL = 90 * 24 * 60 * 60 * 1000;
+    var params = new URLSearchParams(window.location.search);
+    var fresh = {};
+    var hasUtm = false;
+
+    KEYS.forEach(function (k) {
+      var v = params.get(k);
+      if (!v) return;
+      fresh[k] = v;
+      hasUtm = true;
+      try { sessionStorage.setItem(k, v); } catch (e) {}
+    });
+
+    if (hasUtm) {
+      try { localStorage.setItem('da_utm', JSON.stringify({ ts: Date.now(), v: fresh })); } catch (e) {}
+    }
+
+    // A referrer is only worth recording when the link itself said nothing, and only
+    // when it comes from outside — our own pages are the same visit, not a source.
+    if (!hasUtm && document.referrer && document.referrer.indexOf(window.location.hostname) === -1) {
+      try {
+        if (!sessionStorage.getItem('da_referrer')) sessionStorage.setItem('da_referrer', document.referrer);
+      } catch (e) {}
+    }
+
+    // This tab first, then the last tagged visit inside the 90-day window, then the URL
+    // itself for anyone who landed straight on a form page.
+    window.daUtm = function (k) {
+      try { var v = sessionStorage.getItem(k); if (v) return v; } catch (e) {}
+      try {
+        var saved = JSON.parse(localStorage.getItem('da_utm') || 'null');
+        if (saved && saved.ts && Date.now() - saved.ts < TTL && saved.v && saved.v[k]) return saved.v[k];
+      } catch (e) {}
+      return params.get(k) || '';
+    };
+  })();
+</script>

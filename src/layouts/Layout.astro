@@ -8,6 +8,7 @@ const {
   description = 'Watch a free video training to discover how +800 Lebanese in the past few months built a high-earning online store without owning a single product',
 } = Astro.props;
 import AdClickCapture from '../components/AdClickCapture.astro';
+import UtmCapture from '../components/UtmCapture.astro';
 ---
 
 <!doctype html>
@@ -15,7 +16,7 @@ import AdClickCapture from '../components/AdClickCapture.astro';
   <head>
     <AdClickCapture />
     <script is:inline>window.dataLayer = window.dataLayer || [];</script>
-    <script is:inline>(function(){var p=new URLSearchParams(window.location.search);var hasUtm=false;['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].forEach(function(k){var v=p.get(k);if(v){sessionStorage.setItem(k,v);hasUtm=true;}});if(!hasUtm&&!sessionStorage.getItem('da_referrer')&&document.referrer&&document.referrer.indexOf(window.location.hostname)===-1){sessionStorage.setItem('da_referrer',document.referrer);};}());</script>
+    <UtmCapture />
     <!-- Google Tag Manager + gtag: deferred until first interaction (or 5s fallback) to keep them off the critical render path -->
     <script is:inline>
       function gtag(){dataLayer.push(arguments);}

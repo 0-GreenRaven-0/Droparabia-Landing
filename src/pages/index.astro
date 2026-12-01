@@ -1827,7 +1827,7 @@ const trustpilotReviews = [
   function getTrackingData(): Record<string, string> {
     const result: Record<string, string> = {};
     ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach((k) => {
-      const v = sessionStorage.getItem(k);
+      const v = (window as any).daUtm ? (window as any).daUtm(k) : sessionStorage.getItem(k);
       if (v) result[k] = v;
     });
     const ref = sessionStorage.getItem('da_referrer');

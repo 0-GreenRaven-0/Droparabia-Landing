@@ -1,11 +1,13 @@
 ---
 import { siInstagram, siThreads, siYoutube } from 'simple-icons';
 import AdClickCapture from '../components/AdClickCapture.astro';
+import UtmCapture from '../components/UtmCapture.astro';
 ---
 
 <html lang="en">
   <head>
     <AdClickCapture />
+    <UtmCapture />
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -810,7 +812,7 @@ import AdClickCapture from '../components/AdClickCapture.astro';
             const params = new URLSearchParams(window.location.search);
             const utms: Record<string, string> = {};
             ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach((k) => {
-              const v = sessionStorage.getItem(k) || params.get(k);
+              const v = ((window as any).daUtm ? (window as any).daUtm(k) : sessionStorage.getItem(k)) || params.get(k);
               if (v) utms[k] = v;
             });
             let referrer = sessionStorage.getItem('da_referrer') || '';
