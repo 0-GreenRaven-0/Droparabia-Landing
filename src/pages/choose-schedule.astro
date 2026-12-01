@@ -1,6 +1,7 @@
 ---
 
 import AdClickCapture from '../components/AdClickCapture.astro';
+import LangToggle from '../components/LangToggle.astro';
 ---
 
 <html lang="en">
@@ -112,11 +113,13 @@ import AdClickCapture from '../components/AdClickCapture.astro';
     height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <!-- End Google Tag Manager (noscript) -->
 
+    <LangToggle />
+
     <!-- Shown if no valid token -->
     <div id="no-access" style="display:none; min-height:100vh; display:none; flex-direction:column; align-items:center; justify-content:center; gap:1rem; padding:2rem; text-align:center;">
-      <h1 id="no-access-title" style="font-size:1.75rem; font-weight:700; color:#111827;">No cheating allowed! 😏</h1>
-      <p id="no-access-text" style="font-size:1.1rem; color:#374151;">Please go back and finish the survey first.</p>
-      <button id="no-access-btn" onclick="window.location.href='/survey'" style="margin-top:1rem; padding:0.75rem 2rem; background:linear-gradient(135deg,#2563EB,#3B82F6); color:#fff; font-weight:700; border:none; border-radius:10px; font-size:1rem; cursor:pointer;">
+      <h1 id="no-access-title" style="font-size:1.75rem; font-weight:700; color:#111827;" data-ar="ممنوع الغش! 😏">No cheating allowed! 😏</h1>
+      <p id="no-access-text" style="font-size:1.1rem; color:#374151;" data-ar="يرجى العودة وإكمال الاستبيان أولاً.">Please go back and finish the survey first.</p>
+      <button id="no-access-btn" onclick="window.location.href='/survey'" style="margin-top:1rem; padding:0.75rem 2rem; background:linear-gradient(135deg,#2563EB,#3B82F6); color:#fff; font-weight:700; border:none; border-radius:10px; font-size:1rem; cursor:pointer;" data-ar="العودة">
         Go Back
       </button>
     </div>
@@ -127,15 +130,15 @@ import AdClickCapture from '../components/AdClickCapture.astro';
 
         <!-- Header -->
         <div style="text-align:center; display:flex; flex-direction:column; gap:0.5rem; margin-bottom:0.5rem;">
-          <h1 style="font-size:clamp(1.75rem,3vw,2.5rem); font-weight:700; color:#2563EB;">
+          <h1 style="font-size:clamp(1.75rem,3vw,2.5rem); font-weight:700; color:#2563EB;" data-ar="مبروك!">
             Congratulations!
           </h1>
-          <h3 style="font-size:1.1rem; font-weight:600; color:#1f2937;">
+          <h3 style="font-size:1.1rem; font-weight:600; color:#1f2937;" data-ar="أنت مؤهل للانضمام إلى نظام دروبارابيا!">
             You qualify for the Droparabia system!
           </h3>
-          <p style="color:#4B5563;">Select an available time that best suits you</p>
-          <p style="color:#6B7280; font-size:0.9rem; font-family:'Helvetica Neue',Helvetica,Arial,sans-serif; margin-top:0.5rem;">Click here to refresh the page if the form does not appear</p>
-          <button onclick="window.location.reload()" style="padding:0.6rem 1.5rem; background:linear-gradient(135deg,#2563EB,#3B82F6); color:#fff; font-weight:700; border:none; border-radius:10px; font-size:0.95rem; cursor:pointer; font-family:'Helvetica Neue',Helvetica,Arial,sans-serif; align-self:center;">
+          <p style="color:#4B5563;" data-ar="اختر الوقت المتاح الذي يناسبك">Select an available time that best suits you</p>
+          <p style="color:#6B7280; font-size:0.9rem; font-family:'Helvetica Neue',Helvetica,Arial,sans-serif; margin-top:0.5rem;" data-ar="اضغط هنا لتحديث الصفحة إذا لم يظهر النموذج">Click here to refresh the page if the form does not appear</p>
+          <button onclick="window.location.reload()" style="padding:0.6rem 1.5rem; background:linear-gradient(135deg,#2563EB,#3B82F6); color:#fff; font-weight:700; border:none; border-radius:10px; font-size:0.95rem; cursor:pointer; font-family:'Helvetica Neue',Helvetica,Arial,sans-serif; align-self:center;" data-ar="تحديث">
             Refresh
           </button>
         </div>
@@ -145,7 +148,7 @@ import AdClickCapture from '../components/AdClickCapture.astro';
           <!-- Loading skeleton -->
           <div id="calendly-loader" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1rem; padding:3rem 1rem; background:#fff; border-radius:16px;">
             <div style="width:48px; height:48px; border:4px solid #E2E8F0; border-top-color:#2563EB; border-radius:50%; animation:spin 0.8s linear infinite;"></div>
-            <p style="color:#6B7280; font-size:1rem; font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Loading available times...</p>
+            <p style="color:#6B7280; font-size:1rem; font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;" data-ar="جارٍ تحميل الأوقات المتاحة...">Loading available times...</p>
           </div>
           <div id="calendly-widget" class="calendly-inline-widget" style="min-width:320px; height:1100px; display:none;"></div>
         </div>
@@ -161,16 +164,16 @@ import AdClickCapture from '../components/AdClickCapture.astro';
     <div id="thank-you-view" hidden>
       <section class="confirm-section">
         <div class="page-wrap">
-          <h1 class="confirm-headline">Your Call has been Booked!</h1>
-          <h2 class="confirm-sub">Be sure to check your email for confirmation</h2>
-          <p class="confirm-sub">You'll be contacted by one of our team before the meeting starts</p>
+          <h1 class="confirm-headline" data-ar="تم حجز مكالمتك!">Your Call has been Booked!</h1>
+          <h2 class="confirm-sub" data-ar="تأكد من مراجعة بريدك الإلكتروني للتأكيد">Be sure to check your email for confirmation</h2>
+          <p class="confirm-sub" data-ar="سيتواصل معك أحد أعضاء فريقنا قبل بدء الاجتماع">You'll be contacted by one of our team before the meeting starts</p>
         </div>
       </section>
 
       <section class="video-section">
         <div class="page-wrap">
-          <p class="section-label">Here's what to do in the meanwhile</p>
-          <h2 class="video-headline">Step 1: <span class="hl">Watch this video</span></h2>
+          <p class="section-label" data-ar="إليك ما يمكنك فعله في هذه الأثناء">Here's what to do in the meanwhile</p>
+          <h2 class="video-headline" data-ar="الخطوة 1: شاهد هذا الفيديو">Step 1: <span class="hl">Watch this video</span></h2>
           <div class="video-wrap">
             <!-- src is set when the view is shown, so the video doesn't load for visitors who only see the calendar -->
             <iframe
@@ -185,89 +188,89 @@ import AdClickCapture from '../components/AdClickCapture.astro';
 
       <section class="faq-section">
         <div class="page-wrap">
-          <h2 class="faq-headline">Step 2: Check out the <span class="hl">Frequently Asked Questions</span></h2>
+          <h2 class="faq-headline" data-ar="الخطوة 2: اطّلع على الأسئلة الشائعة">Step 2: Check out the <span class="hl">Frequently Asked Questions</span></h2>
           <div class="faq-list">
                   <details class="faq-item">
                     <summary>
-                      Do I need a big investment to start dropshipping?
+                      <span data-ar="هل أحتاج إلى استثمار كبير لبدء الدروبشيبينغ؟">Do I need a big investment to start dropshipping?</span>
                       <svg class="faq-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
                     </summary>
-                    <p class="faq-body">
+                    <p class="faq-body" data-ar="الهدف الأساسي من دروبارابيا هو تمكينك من بدء مشروع الدروبشيبينغ أو التجارة الإلكترونية بميزانية صغيرة تبدأ من 500$ فقط، دون إهدار أموالك على مخزون ضخم قد لا يُباع، أو استئجار مستودعات، أو دفع رسوم الشحن والاستيراد.">
                      Droparabia's main purpose allows you to start your dropshipping or ecommerce business with a tiny budget of $500 minimum without wasting your money on bulk inventories that might not sell, renting warehouses or paying for shipment and import fees.
                     </p>
                   </details>
                   <details class="faq-item">
                     <summary>
-                      Does dropshipping actually work in Lebanon?
+                      <span data-ar="هل ينجح الدروبشيبينغ فعلاً في لبنان؟">Does dropshipping actually work in Lebanon?</span>
                       <svg class="faq-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
                     </summary>
-                    <p class="faq-body">
+                    <p class="faq-body" data-ar='عندما يقول الكثيرون على الإنترنت إن "الدروبشيبينغ مات" أو "لا ينجح في أي دولة عربية"، فهم يقصدون النموذج القديم الذي تضطر فيه للمقامرة بأموالك على منتجات قد لا تُباع مع دفع رسوم ضخمة. مع دروبارابيا، تغيرت قواعد اللعبة. كل ما تحتاجه الآن هو ميزانية صغيرة لتشغيل حملاتك الإعلانية، وستتولى دروبارابيا توفير مئات المنتجات المختلفة لك وإدارة تنفيذ الطلبات، بينما تركز أنت على تنمية مشروعك واتخاذ القرارات.'>
                       When lots of people on the internet were saying that "Dropshipping is dead" or "doesn't work in any arab country", they meant the old dropshipping model where you have to gamble with your money on products hoping they might sell while paying huge fees.
-        
+
                       With Droparabia however, the game has changed. Now all you need is a small budget to run your ads campaign and droparabia will take care of sourcing hundreds of different products for you and handle order fulfillment while you focus on scaling your business and making the decisions
                     </p>
                   </details>
                   <details class="faq-item">
                     <summary>
-                      Dropshipping can be competitive, how do I succeed?
+                      <span data-ar="الدروبشيبينغ مجال تنافسي، كيف أنجح فيه؟">Dropshipping can be competitive, how do I succeed?</span>
                       <svg class="faq-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
                     </summary>
-                    <p class="faq-body">
+                    <p class="faq-body" data-ar="كل نموذج تجاري يواجه منافسة، وللنجاح تحتاج إلى التميّز كعلامة تجارية فريدة. وقريباً جداً ستساعدك دروبارابيا على ذلك من خلال جهاز الليزر الخاص بها الذي يتيح لك إعادة تصميم علامة المنتجات التي تبيعها.">
                       Every single business model has competition, in order to succeed, you need to stand out as a whole unique brand, which very soon Droparabia will be able to help with that through its laser machine that allows you to rebrand the products you sell.
                     </p>
                   </details>
                   <details class="faq-item">
                     <summary>
-                      Isn't it better to just start traditional e-commerce?
+                      <span data-ar="أليس من الأفضل البدء بتجارة إلكترونية تقليدية؟">Isn't it better to just start traditional e-commerce?</span>
                       <svg class="faq-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
                     </summary>
-                    <p class="faq-body">
+                    <p class="faq-body" data-ar="تتطلب التجارة الإلكترونية التقليدية 3,000$ على الأقل للبدء، ناهيك عن ساعات البحث على علي بابا، وشراء شحنة منتجات لست متأكداً من نجاحها، واستئجار مستودعات، ودفع رسوم... وأنت لم تبدأ البيع بعد. الأمر مختلف تماماً مع دروبارابيا، فهي تقوم بالبحث وتوفير المنتجات نيابة عنك، وتدفع فقط عن كل منتج تبيعه وتحتفظ بالربح دون إدارة أي مخزون، وكل ذلك بميزانية صغيرة تبلغ 500$.">
                      A traditional e-commerce business requires at least $3000 to get started, not to mention searching for hours on ali baba, buying a shipment of products you're not certain if they'll sell or not, renting warehouses, paying fees... and you haven't even started selling yet. That's not the case with Droparabia, it does the research and product sourcing for you, you pay for each product you sell and keep the profit without managing any inventory all that with a small budget of $500.
                     </p>
                   </details>
                   <details class="faq-item">
                     <summary>
-                      How much money can I make with Droparabia?
+                      <span data-ar="كم يمكنني أن أربح مع دروبارابيا؟">How much money can I make with Droparabia?</span>
                       <svg class="faq-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
                     </summary>
-                    <p class="faq-body">
+                    <p class="faq-body" data-ar="يعتمد الأمر كله على مقدار الوقت والجهد الذي أنت مستعد لاستثماره في مشروعك (حتى لو فشلت في البداية). أنت تحصل على نفس الأدوات والأدلة والدعم التي يحصل عليها أكثر من 500 مستخدم لبناني. البعض يحقق 1,000$ شهرياً، والبعض الآخر 700$ خلال أسبوعين. بقدر ما تعطي لمشروعك، بقدر ما تحصل.">
                       It all depends on how much time and effort you're willing to invest into your own business (even if you fail at first). You're getting the same tools, guides and support as our +500 lebanese users. Some are making 1k per month, some $700 in 2 weeks. How much you give to your business is how much you get.
                     </p>
                   </details>
                   <details class="faq-item">
                     <summary>
-                      How long will it take to get started with my dropshipping business?
+                      <span data-ar="كم من الوقت سيستغرق بدء مشروع الدروبشيبينغ الخاص بي؟">How long will it take to get started with my dropshipping business?</span>
                       <svg class="faq-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
                     </summary>
-                    <p class="faq-body">
+                    <p class="faq-body" data-ar="صُممت دروبارابيا لتساعدك على البدء خلال أقل من 30 يوماً، دون كل عناء البحث وتعلّم كل شيء من الصفر، بفضل بنية جاهزة للاستخدام تتيح إطلاق مشروعك بأسرع وقت ممكن.">
                      Droparabia is designed to get you started in less than 30 days without all the headaches of researching and learning everything from scratch with a plug-and-play infrastructure to get your business launched as soon as possible.
                     </p>
                   </details>
                   <details class="faq-item">
                     <summary>
-                      I don't have any technical skills or marketing experience, can I succeed?
+                      <span data-ar="ليس لدي أي مهارات تقنية أو خبرة تسويقية، هل يمكنني أن أنجح؟">I don't have any technical skills or marketing experience, can I succeed?</span>
                       <svg class="faq-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
                     </summary>
-                    <p class="faq-body">
+                    <p class="faq-body" data-ar="لهذا السبب بالتحديد لدينا فريق دعم من المستشارين على مدار 5 أيام في الأسبوع، ومساعدنا الذكي الخاص MajdGBT، والكثير من الدورات المجانية والفيديوهات التدريبية المسجلة! سنبني لك الموقع الإلكتروني، ونعلّمك كيفية تشغيل الإعلانات وتوسيعها، وما هي الأدوات المستخدمة لتصميم شعارك، وكيفية استخدام الذكاء الاصطناعي لإنشاء المحتوى... معظم مستخدمينا ليس لديهم أي مهارات تقنية تُذكر ولا حتى خبرة تسويقية، ومع ذلك ينجحون في الاستفادة القصوى من دروبارابيا!">
                       That's exactly why we have a 5-day support team of advisors, MajdGBT our own AI assistant and lots of free courses and recorded tutorials for!
                       We will build the website for you, teach you how to run ads and scale them, what tools to use to create your logo, how to use AI for content creation... Most of our users have barely any technical skills let alone marketing experience and still manage to make the best use out of droparabia!
                     </p>
                   </details>
                   <details class="faq-item">
                     <summary>
-                      What if I don't get results?
+                      <span data-ar="ماذا لو لم أحقق نتائج؟">What if I don't get results?</span>
                       <svg class="faq-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
                     </summary>
-                    <p class="faq-body">
+                    <p class="faq-body" data-ar="لهذا السبب لدينا ضمان استرجاع الأموال خلال 90 يوماً، فالهدف الأساسي من دروبارابيا هو جعل هذه العملية منخفضة المخاطر قدر الإمكان للجميع. إذا استخدمت دروبارابيا بالشكل الصحيح واتبعت تعليماتنا ولم تحقق ولو عملية بيع واحدة خلال 90 يوماً، ستحصل على استرجاع كامل للمبلغ (بعد تقديم إثبات التزامك بالمنصة وتطبيق التعليمات).">
                      That's why we have a 90 days Money-Back-Guarantee, Droparabia's main purpose is to make this whole process as low risk as possible for everyone. If you use Droparabia correctly and follow our instructions and still didn't make a single sale in 90 days, you will get a full refund (after providing proof of your commitment to the platform and implementing instructions)
                     </p>
                   </details>
                   <details class="faq-item">
                     <summary>
-                      Why should I start a dropshipping business under Lebanon's gruesome war?
+                      <span data-ar="لماذا أبدأ مشروع دروبشيبينغ في ظل الحرب القاسية في لبنان؟">Why should I start a dropshipping business under Lebanon's gruesome war?</span>
                       <svg class="faq-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
                     </summary>
-                    <p class="faq-body">
+                    <p class="faq-body" data-ar="تقع شبكة دروبارابيا اللوجستية في منطقة آمنة بعيدة عن مناطق الخطر، ما يعني أنها تستقبل الطلبات وتنفذها باستمرار. كما أن دروبارابيا لا تعتمد فقط على مورد موثوق خارج لبنان، بل على موردين محليين أيضاً لضمان توفر منتجات للبيع دائماً.">
                       Droparabia's logistic network is located in a safe area away from the danger zone, meaning it's always taking orders and fulfilling them. Plus Droparabia doesn't only source from a trusted supplier outside of Lebanon but from local suppliers as well to make sure you always have something to sell.
                     </p>
                   </details>
@@ -277,9 +280,9 @@ import AdClickCapture from '../components/AdClickCapture.astro';
 
       <section class="step3-section">
         <div class="page-wrap">
-          <h2 class="step3-headline">Step 3: Still have <span class="hl">more questions?</span></h2>
-          <p class="step3-sub">Write all your questions down and our team will answer them for you during the call.</p>
-          <p class="step3-sub">Be sure to attend the meeting call in a quiet place with proper internet connection for the best experience possible</p>
+          <h2 class="step3-headline" data-ar="الخطوة 3: ما زال لديك أسئلة؟">Step 3: Still have <span class="hl">more questions?</span></h2>
+          <p class="step3-sub" data-ar="دوّن جميع أسئلتك وسيجيب عليها فريقنا خلال المكالمة.">Write all your questions down and our team will answer them for you during the call.</p>
+          <p class="step3-sub" data-ar="تأكد من حضور المكالمة في مكان هادئ وبإنترنت جيد لأفضل تجربة ممكنة">Be sure to attend the meeting call in a quiet place with proper internet connection for the best experience possible</p>
         </div>
       </section>
     </div> <!-- /thank-you-view -->
@@ -343,9 +346,12 @@ import AdClickCapture from '../components/AdClickCapture.astro';
               var t = document.getElementById('no-access-title');
               var p = document.getElementById('no-access-text');
               var b = document.getElementById('no-access-btn');
-              if (t) t.textContent = 'We just need your details again';
-              if (p) p.textContent = "This tab doesn't have them, which happens when a link is opened in a new window. Start again and you'll be back here in a minute.";
-              if (b) { b.textContent = 'Start again'; b.setAttribute('onclick', "window.location.href='/'"); }
+              var isAr = document.documentElement.getAttribute('lang') === 'ar';
+              if (t) t.textContent = isAr ? 'نحتاج فقط إلى بياناتك مرة أخرى' : 'We just need your details again';
+              if (p) p.textContent = isAr
+                ? 'هذه النافذة لا تحتوي عليها، ويحدث هذا عند فتح رابط في نافذة جديدة. ابدأ من جديد وستعود إلى هنا خلال دقيقة.'
+                : "This tab doesn't have them, which happens when a link is opened in a new window. Start again and you'll be back here in a minute.";
+              if (b) { b.textContent = isAr ? 'ابدأ من جديد' : 'Start again'; b.setAttribute('onclick', "window.location.href='/'"); }
             }
             document.getElementById('no-access').style.display = 'flex';
           }

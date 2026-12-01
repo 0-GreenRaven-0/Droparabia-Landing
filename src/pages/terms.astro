@@ -1,4 +1,5 @@
 ---
+import LangToggle from '../components/LangToggle.astro';
 ---
 
 <html lang="en">
@@ -28,6 +29,7 @@
       .pp-main { max-width: 720px; margin: 0 auto; padding: 56px 24px 80px; }
       .pp-title { font-size: clamp(2rem, 4vw, 2.8rem); font-weight: 700; color: #0B1729; margin: 0 0 1.5rem; }
       .pp-lead { font-size: 1.05rem; line-height: 1.75; color: #374151; margin: 0 0 2.5rem; border-left: 3px solid #2563eb; padding-left: 1rem; }
+      html[dir="rtl"] .pp-lead { border-left: none; border-right: 3px solid #2563eb; padding-left: 0; padding-right: 1rem; }
       .pp-section { margin-bottom: 2rem; }
       .pp-heading { font-size: 1.05rem; font-weight: 700; color: #0B1729; margin: 0 0 0.6rem; }
       .pp-text { font-size: 0.975rem; line-height: 1.75; color: #374151; margin: 0 0 0.75rem; }
@@ -92,35 +94,38 @@
         <span class="pp-nav-logo-name">Droparabia</span>
       </a>
     </header>
+    <LangToggle />
 
     <!-- CONTENT -->
     <main class="pp-main">
-      <h1 class="pp-title">Terms &amp; Conditions</h1>
+      <h1 class="pp-title" data-ar="الشروط والأحكام">Terms &amp; Conditions</h1>
 
-      <p class="pp-lead">By accessing or using droparabia.com, you agree to the following terms and conditions:</p>
+      <p class="pp-lead" data-ar="باستخدامك أو دخولك إلى droparabia.com، فإنك توافق على الشروط والأحكام التالية:">By accessing or using droparabia.com, you agree to the following terms and conditions:</p>
 
       <section class="pp-section">
-        <h2 class="pp-heading">1. Platform Access</h2>
-        <p class="pp-text">Upon successful registration, you will receive access to Droparabia's platform and resources for personal, non-transferable use. Sharing your access credentials or distributing any platform content is strictly prohibited.</p>
+        <h2 class="pp-heading" data-ar="1. الوصول إلى المنصة">1. Platform Access</h2>
+        <p class="pp-text" data-ar="بعد إتمام التسجيل بنجاح، ستحصل على صلاحية الوصول إلى منصة دروبارابيا ومواردها للاستخدام الشخصي غير القابل للتحويل. يُمنع منعاً باتاً مشاركة بيانات الدخول الخاصة بك أو توزيع أي من محتوى المنصة.">Upon successful registration, you will receive access to Droparabia's platform and resources for personal, non-transferable use. Sharing your access credentials or distributing any platform content is strictly prohibited.</p>
       </section>
 
       <section class="pp-section">
-        <h2 class="pp-heading">2. Refund Policy</h2>
-        <p class="pp-text">We stand behind the value of our platform. If you have actively used Droparabia for 90 days and have not seen any results, you are eligible to request a full refund. Refund requests must be submitted within 90 days of your subscription date along with proof of platform usage. Refunds will not be granted for unused accounts or without demonstrated effort.</p>
+        <h2 class="pp-heading" data-ar="2. سياسة الاسترجاع">2. Refund Policy</h2>
+        <p class="pp-text" data-ar="نحن واثقون بقيمة منصتنا. إذا استخدمت دروبارابيا بفعالية لمدة 90 يوماً ولم تحقق أي نتائج، يحق لك طلب استرجاع كامل للمبلغ. يجب تقديم طلبات الاسترجاع خلال 90 يوماً من تاريخ اشتراكك مع إثبات استخدامك للمنصة. لا يُمنح الاسترجاع للحسابات غير المستخدمة أو دون بذل جهد واضح.">We stand behind the value of our platform. If you have actively used Droparabia for 90 days and have not seen any results, you are eligible to request a full refund. Refund requests must be submitted within 90 days of your subscription date along with proof of platform usage. Refunds will not be granted for unused accounts or without demonstrated effort.</p>
       </section>
 
       <section class="pp-section">
-        <h2 class="pp-heading">3. Intellectual Property</h2>
-        <p class="pp-text">All platform materials on droparabia.com including training resources, guides, and tools are protected by copyright and intellectual property laws. You may not reproduce, republish, resell, or distribute any part of this content. Product listings sourced through Droparabia are provided for selling purposes only and remain the property of their respective suppliers.</p>
+        <h2 class="pp-heading" data-ar="3. الملكية الفكرية">3. Intellectual Property</h2>
+        <p class="pp-text" data-ar="جميع المواد الموجودة على منصة droparabia.com، بما في ذلك الموارد التدريبية والأدلة والأدوات، محمية بموجب قوانين حقوق النشر والملكية الفكرية. لا يجوز لك نسخ أو إعادة نشر أو إعادة بيع أو توزيع أي جزء من هذا المحتوى. المنتجات المعروضة عبر دروبارابيا مخصصة للبيع فقط وتبقى ملكاً لمورديها الأصليين.">All platform materials on droparabia.com including training resources, guides, and tools are protected by copyright and intellectual property laws. You may not reproduce, republish, resell, or distribute any part of this content. Product listings sourced through Droparabia are provided for selling purposes only and remain the property of their respective suppliers.</p>
       </section>
 
       <section class="pp-section">
-        <h2 class="pp-heading">4. Account Suspension</h2>
-        <p class="pp-text">We reserve the right to suspend or permanently revoke access to the platform, without refund, if any terms are violated — including but not limited to content misuse, inappropriate behavior, or account sharing.</p>
+        <h2 class="pp-heading" data-ar="4. تعليق الحساب">4. Account Suspension</h2>
+        <p class="pp-text" data-ar="نحتفظ بالحق في تعليق أو إلغاء صلاحية الوصول إلى المنصة بشكل نهائي ودون استرجاع، في حال مخالفة أي من الشروط — بما في ذلك على سبيل المثال لا الحصر إساءة استخدام المحتوى أو السلوك غير اللائق أو مشاركة الحساب.">We reserve the right to suspend or permanently revoke access to the platform, without refund, if any terms are violated — including but not limited to content misuse, inappropriate behavior, or account sharing.</p>
       </section>
 
       <section class="pp-section">
-        <p class="pp-text">For any questions or concerns, please reach out to us at <a href="mailto:support@droparabia.com" class="pp-link">support@droparabia.com</a>.</p>
+        <!-- Wraps the link in spans rather than putting data-ar on the whole <p>: a
+             textContent swap on the parent would wipe out the <a> entirely. -->
+        <p class="pp-text"><span data-ar="لأي استفسار أو سؤال، يرجى التواصل معنا عبر">For any questions or concerns, please reach out to us at</span> <a href="mailto:support@droparabia.com" class="pp-link">support@droparabia.com</a>.</p>
       </section>
     </main>
 
@@ -134,15 +139,15 @@
           </a>
         </div>
         <div class="footer-links">
-          <p class="footer-links-label">Legal</p>
+          <p class="footer-links-label" data-ar="قانوني">Legal</p>
           <div class="footer-compliance">
-            <a href="/privacy-policy" class="footer-compliance-link">Privacy Policy</a>
-            <a href="/terms" class="footer-compliance-link">Terms &amp; Conditions</a>
+            <a href="/privacy-policy" class="footer-compliance-link" data-ar="سياسة الخصوصية">Privacy Policy</a>
+            <a href="/terms" class="footer-compliance-link" data-ar="الشروط والأحكام">Terms &amp; Conditions</a>
           </div>
         </div>
       </div>
       <div class="footer-bottom">
-        <p>© 2026 Droparabia. All rights reserved.</p>
+        <p data-ar="© 2026 دروبارابيا. جميع الحقوق محفوظة.">© 2026 Droparabia. All rights reserved.</p>
       </div>
     </footer>
 

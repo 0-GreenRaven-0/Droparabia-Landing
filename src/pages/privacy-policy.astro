@@ -1,4 +1,5 @@
 ---
+import LangToggle from '../components/LangToggle.astro';
 ---
 
 <html lang="en">
@@ -38,6 +39,9 @@
       .pp-list li strong { color: #0B1729; font-weight: 700; }
       .pp-link { color: #2563eb; text-decoration: underline; }
       .pp-link:hover { color: #1d4ed8; }
+      html[dir="rtl"] .pp-lead { border-left: none; border-right: 3px solid #2563eb; padding-left: 0; padding-right: 1rem; }
+      html[dir="rtl"] .pp-list li { padding-left: 0; padding-right: 1.25rem; }
+      html[dir="rtl"] .pp-list li::before { left: auto; right: 0; }
 
       .footer { background: #0f172a; padding: 48px 24px 0; }
       .footer-inner { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 32px; max-width: 1040px; margin: 0 auto; padding-bottom: 32px; border-bottom: 1px solid rgba(255,255,255,0.1); }
@@ -101,85 +105,88 @@
         <span class="pp-nav-logo-name">Droparabia</span>
       </a>
     </header>
+    <LangToggle />
 
     <!-- CONTENT -->
     <main class="pp-main">
-      <h1 class="pp-title">Privacy Policy</h1>
-      <p class="pp-updated">Last updated: September 2026</p>
+      <h1 class="pp-title" data-ar="سياسة الخصوصية">Privacy Policy</h1>
+      <p class="pp-updated" data-ar="آخر تحديث: سبتمبر 2026">Last updated: September 2026</p>
 
-      <p class="pp-lead">Droparabia is committed to protecting your personal information. This Privacy Policy explains what data we collect, how we use it, and how we keep it safe when you visit droparabia.com or any of its pages, watch our free tutorial, complete our survey, or book a call with our team.</p>
+      <p class="pp-lead" data-ar="تلتزم دروبارابيا بحماية معلوماتك الشخصية. توضح سياسة الخصوصية هذه البيانات التي نجمعها، وكيفية استخدامها، وكيفية الحفاظ على أمانها عند زيارتك لموقع droparabia.com أو أي من صفحاته، أو مشاهدة فيديونا التدريبي المجاني، أو إكمال استبياننا، أو حجز مكالمة مع فريقنا.">Droparabia is committed to protecting your personal information. This Privacy Policy explains what data we collect, how we use it, and how we keep it safe when you visit droparabia.com or any of its pages, watch our free tutorial, complete our survey, or book a call with our team.</p>
 
       <section class="pp-section">
-        <h2 class="pp-heading">1. Information We Collect</h2>
+        <h2 class="pp-heading" data-ar="1. المعلومات التي نجمعها">1. Information We Collect</h2>
+        <!-- No data-ar on these four <li> (each wraps a <strong>): a textContent swap on
+             the li would wipe out the bold lead-in. Only the <strong> child gets one. -->
         <ul class="pp-list">
-          <li><strong>Personal data</strong> you give us: your name, email address, and WhatsApp number.</li>
-          <li><strong>Survey responses</strong>: your answers to our qualification questions, including your business goals and available budget.</li>
-          <li><strong>Booking details</strong>: information you provide when scheduling a call through Calendly.</li>
-          <li><strong>Usage data</strong>: pages visited, time spent, how much of our tutorial you watched, links clicked, and where you are in our sign-up journey.</li>
+          <li><strong data-ar="البيانات الشخصية">Personal data</strong> you give us: your name, email address, and WhatsApp number.</li>
+          <li><strong data-ar="إجابات الاستبيان">Survey responses</strong>: your answers to our qualification questions, including your business goals and available budget.</li>
+          <li><strong data-ar="تفاصيل الحجز">Booking details</strong>: information you provide when scheduling a call through Calendly.</li>
+          <li><strong data-ar="بيانات الاستخدام">Usage data</strong>: pages visited, time spent, how much of our tutorial you watched, links clicked, and where you are in our sign-up journey.</li>
         </ul>
       </section>
 
       <section class="pp-section">
-        <h2 class="pp-heading">2. How We Use Your Information</h2>
+        <h2 class="pp-heading" data-ar="2. كيف نستخدم معلوماتك">2. How We Use Your Information</h2>
         <ul class="pp-list">
-          <li>To give you access to our tutorial, platform, and team</li>
-          <li>To contact you about your booking, account, follow-ups, and offers</li>
-          <li>To understand whether our programs are a good fit for you</li>
-          <li>To improve our content, offers, and user experience</li>
-          <li>To measure and improve the performance of our advertising</li>
-          <li>For legal compliance and security</li>
+          <li data-ar="لمنحك إمكانية الوصول إلى فيديونا التدريبي ومنصتنا وفريقنا">To give you access to our tutorial, platform, and team</li>
+          <li data-ar="للتواصل معك بخصوص حجزك وحسابك ومتابعاتنا وعروضنا">To contact you about your booking, account, follow-ups, and offers</li>
+          <li data-ar="لمعرفة ما إذا كانت برامجنا مناسبة لك">To understand whether our programs are a good fit for you</li>
+          <li data-ar="لتحسين محتوانا وعروضنا وتجربة المستخدم">To improve our content, offers, and user experience</li>
+          <li data-ar="لقياس وتحسين أداء إعلاناتنا">To measure and improve the performance of our advertising</li>
+          <li data-ar="للامتثال القانوني والأمان">For legal compliance and security</li>
         </ul>
       </section>
 
       <section class="pp-section">
-        <h2 class="pp-heading">3. Cookies and Tracking</h2>
-        <p class="pp-text">We use cookies and similar technologies, including Google Analytics, Google Tag Manager, and the Meta Pixel, to understand how visitors use our site, measure the performance of our ads, and show relevant ads on Facebook and Instagram.</p>
-        <p class="pp-text">The Meta Pixel may collect information such as your IP address, browser details, pages visited, and actions taken on our site. Where you provide your email or phone number, it may be shared with Meta in hashed (encrypted) form to match your visit with your Meta account for advertising measurement.</p>
-        <p class="pp-text">You can control ad personalization through your Facebook and Instagram ad settings, and block cookies through your browser settings.</p>
+        <h2 class="pp-heading" data-ar="3. ملفات تعريف الارتباط والتتبع">3. Cookies and Tracking</h2>
+        <p class="pp-text" data-ar="نستخدم ملفات تعريف الارتباط وتقنيات مشابهة، بما في ذلك Google Analytics وGoogle Tag Manager وMeta Pixel، لفهم كيفية استخدام الزوار لموقعنا، وقياس أداء إعلاناتنا، وعرض إعلانات ذات صلة على فيسبوك وإنستغرام.">We use cookies and similar technologies, including Google Analytics, Google Tag Manager, and the Meta Pixel, to understand how visitors use our site, measure the performance of our ads, and show relevant ads on Facebook and Instagram.</p>
+        <p class="pp-text" data-ar="قد يجمع Meta Pixel معلومات مثل عنوان IP الخاص بك، وتفاصيل المتصفح، والصفحات التي زرتها، والإجراءات التي قمت بها على موقعنا. وفي حال قدمت بريدك الإلكتروني أو رقم هاتفك، فقد تتم مشاركته مع Meta بصيغة مشفّرة لمطابقة زيارتك مع حسابك على Meta لأغراض قياس الإعلانات.">The Meta Pixel may collect information such as your IP address, browser details, pages visited, and actions taken on our site. Where you provide your email or phone number, it may be shared with Meta in hashed (encrypted) form to match your visit with your Meta account for advertising measurement.</p>
+        <p class="pp-text" data-ar="يمكنك التحكم بتخصيص الإعلانات من خلال إعدادات الإعلانات في فيسبوك وإنستغرام، وحظر ملفات تعريف الارتباط من خلال إعدادات متصفحك.">You can control ad personalization through your Facebook and Instagram ad settings, and block cookies through your browser settings.</p>
       </section>
 
       <section class="pp-section">
-        <h2 class="pp-heading">4. Data Sharing</h2>
-        <p class="pp-text">We do not sell or rent your personal data. We share data only with trusted third-party services when necessary to operate our platform and marketing:</p>
+        <h2 class="pp-heading" data-ar="4. مشاركة البيانات">4. Data Sharing</h2>
+        <p class="pp-text" data-ar="نحن لا نبيع أو نؤجر بياناتك الشخصية. نشارك البيانات فقط مع جهات خارجية موثوقة عند الضرورة لتشغيل منصتنا وتسويقنا:">We do not sell or rent your personal data. We share data only with trusted third-party services when necessary to operate our platform and marketing:</p>
         <ul class="pp-list">
-          <li><strong>Brevo</strong> — email and SMS communication</li>
-          <li><strong>Google</strong> (Analytics, Tag Manager, Sheets) — analytics and lead management</li>
-          <li><strong>Calendly</strong> — call scheduling</li>
-          <li><strong>Meta Platforms</strong> — advertising measurement and optimization</li>
+          <li><strong data-ar="Brevo">Brevo</strong> — <span data-ar="التواصل عبر البريد الإلكتروني والرسائل النصية">email and SMS communication</span></li>
+          <li><strong data-ar="Google">Google</strong> <span data-ar="(Analytics وTag Manager وSheets) — التحليلات وإدارة العملاء المحتملين">(Analytics, Tag Manager, Sheets) — analytics and lead management</span></li>
+          <li><strong data-ar="Calendly">Calendly</strong> — <span data-ar="جدولة المكالمات">call scheduling</span></li>
+          <li><strong data-ar="منصات Meta">Meta Platforms</strong> — <span data-ar="قياس الإعلانات وتحسينها">advertising measurement and optimization</span></li>
         </ul>
       </section>
 
       <section class="pp-section">
-        <h2 class="pp-heading">5. Data Security</h2>
-        <p class="pp-text">We use secure platforms and encryption to protect your data. No system is 100% secure, but we take reasonable steps to safeguard your information.</p>
+        <h2 class="pp-heading" data-ar="5. أمان البيانات">5. Data Security</h2>
+        <p class="pp-text" data-ar="نستخدم منصات آمنة وتقنيات تشفير لحماية بياناتك. لا يوجد نظام آمن بنسبة 100%، لكننا نتخذ خطوات معقولة لحماية معلوماتك.">We use secure platforms and encryption to protect your data. No system is 100% secure, but we take reasonable steps to safeguard your information.</p>
       </section>
 
       <section class="pp-section">
-        <h2 class="pp-heading">6. Data Retention</h2>
-        <p class="pp-text">We keep your information for as long as needed to provide our services and follow up with you, or until you ask us to delete it.</p>
+        <h2 class="pp-heading" data-ar="6. الاحتفاظ بالبيانات">6. Data Retention</h2>
+        <p class="pp-text" data-ar="نحتفظ بمعلوماتك طالما كان ذلك ضرورياً لتقديم خدماتنا والمتابعة معك، أو إلى أن تطلب منا حذفها.">We keep your information for as long as needed to provide our services and follow up with you, or until you ask us to delete it.</p>
       </section>
 
       <section class="pp-section">
-        <h2 class="pp-heading">7. Your Rights</h2>
-        <p class="pp-text">You can request to access, correct, or delete your personal data at any time, or ask to stop receiving our messages. Reach out to us at <a href="mailto:support@droparabia.com" class="pp-link">support@droparabia.com</a>.</p>
+        <h2 class="pp-heading" data-ar="7. حقوقك">7. Your Rights</h2>
+        <p class="pp-text"><span data-ar="يمكنك طلب الوصول إلى بياناتك الشخصية أو تصحيحها أو حذفها في أي وقت، أو طلب إيقاف استلام رسائلنا. تواصل معنا عبر">You can request to access, correct, or delete your personal data at any time, or ask to stop receiving our messages. Reach out to us at</span> <a href="mailto:support@droparabia.com" class="pp-link">support@droparabia.com</a>.</p>
       </section>
 
       <section class="pp-section">
-        <h2 class="pp-heading">8. Policy Updates</h2>
-        <p class="pp-text">We may update this Privacy Policy from time to time. The most recent version will always be posted on this page, with the date it was last updated.</p>
+        <h2 class="pp-heading" data-ar="8. تحديثات السياسة">8. Policy Updates</h2>
+        <p class="pp-text" data-ar="قد نقوم بتحديث سياسة الخصوصية هذه من وقت لآخر. ستُنشر دائماً أحدث نسخة على هذه الصفحة، مع تاريخ آخر تحديث.">We may update this Privacy Policy from time to time. The most recent version will always be posted on this page, with the date it was last updated.</p>
       </section>
 
       <section class="pp-section">
-        <h2 class="pp-heading">9. Meta Advertising Measurement</h2>
-        <p class="pp-text">We use the Meta Pixel to measure how our advertising performs, and we share conversion data with Meta so we can see which ads lead to sign-ups and bookings.</p>
-        <p class="pp-text">Your email address and phone number are cryptographically hashed before they are transmitted, so Meta does not receive them in plain text.</p>
-        <p class="pp-text">When you arrive from a Meta ad, the link carries a click identifier. We store it in your browser so that a sign-up or booking you make on a later page can be credited to the ad that brought you here.</p>
-        <p class="pp-text">We do not ourselves collect or store your IP address or any device fingerprint. As with any third-party script, Meta receives standard technical information when its pixel loads, including your IP address and browser user agent.</p>
+        <h2 class="pp-heading" data-ar="9. قياس إعلانات Meta">9. Meta Advertising Measurement</h2>
+        <p class="pp-text" data-ar="نستخدم Meta Pixel لقياس أداء إعلاناتنا، ونشارك بيانات التحويل مع Meta لمعرفة أي الإعلانات تؤدي إلى تسجيلات وحجوزات.">We use the Meta Pixel to measure how our advertising performs, and we share conversion data with Meta so we can see which ads lead to sign-ups and bookings.</p>
+        <p class="pp-text" data-ar="يتم تشفير بريدك الإلكتروني ورقم هاتفك قبل إرسالهما، بحيث لا تستلمهما Meta بصيغة نصية واضحة.">Your email address and phone number are cryptographically hashed before they are transmitted, so Meta does not receive them in plain text.</p>
+        <p class="pp-text" data-ar="عند وصولك من إعلان على Meta، يحمل الرابط معرّف نقرة. نقوم بتخزينه في متصفحك حتى يتم احتساب أي تسجيل أو حجز لاحق للإعلان الذي أوصلك إلى هنا.">When you arrive from a Meta ad, the link carries a click identifier. We store it in your browser so that a sign-up or booking you make on a later page can be credited to the ad that brought you here.</p>
+        <p class="pp-text" data-ar="نحن لا نجمع أو نخزّن عنوان IP الخاص بك أو أي بصمة جهاز بأنفسنا. وكما هو الحال مع أي نص برمجي من طرف ثالث، تستلم Meta معلومات تقنية اعتيادية عند تحميل البكسل الخاص بها، بما في ذلك عنوان IP ونوع المتصفح.">We do not ourselves collect or store your IP address or any device fingerprint. As with any third-party script, Meta receives standard technical information when its pixel loads, including your IP address and browser user agent.</p>
       </section>
 
       <section class="pp-section">
-        <h2 class="pp-heading">Contact</h2>
-        <p class="pp-text">If you have any questions about this policy, email us at <a href="mailto:support@droparabia.com" class="pp-link">support@droparabia.com</a>.</p>
+        <h2 class="pp-heading" data-ar="التواصل">Contact</h2>
+        <p class="pp-text"><span data-ar="إذا كان لديك أي أسئلة حول هذه السياسة، راسلنا عبر">If you have any questions about this policy, email us at</span> <a href="mailto:support@droparabia.com" class="pp-link">support@droparabia.com</a>.</p>
       </section>
     </main>
 
@@ -193,15 +200,15 @@
           </a>
         </div>
         <div class="footer-links">
-          <p class="footer-links-label">Legal</p>
+          <p class="footer-links-label" data-ar="قانوني">Legal</p>
           <div class="footer-compliance">
-            <a href="/privacy-policy" class="footer-compliance-link">Privacy Policy</a>
-            <a href="/terms" class="footer-compliance-link">Terms &amp; Conditions</a>
+            <a href="/privacy-policy" class="footer-compliance-link" data-ar="سياسة الخصوصية">Privacy Policy</a>
+            <a href="/terms" class="footer-compliance-link" data-ar="الشروط والأحكام">Terms &amp; Conditions</a>
           </div>
         </div>
       </div>
       <div class="footer-bottom">
-        <p>© 2026 Droparabia. All rights reserved.</p>
+        <p data-ar="© 2026 دروبارابيا. جميع الحقوق محفوظة.">© 2026 Droparabia. All rights reserved.</p>
       </div>
     </footer>
 

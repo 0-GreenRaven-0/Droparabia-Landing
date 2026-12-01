@@ -4,6 +4,7 @@
 // question zero collects them first). Everything after that step is identical.
 import PhoneCountrySelect from './PhoneCountrySelect.astro';
 import EmailTypo from './EmailTypo.astro';
+import LangToggle from './LangToggle.astro';
 
 interface Props {
   collectContact?: boolean;
@@ -42,6 +43,8 @@ const {
   .survey-options { display: flex; flex-direction: column; gap: 0.5rem; }
   .survey-option { display: flex; align-items: center; gap: 0.75rem; padding: 0.65rem 0.9rem; border-radius: 10px; border: 1.5px solid #E2E8F0; background: #fff; cursor: pointer; transition: border-color 0.15s, background 0.15s, transform 0.15s; font-weight: 500; color: #374151; font-size: 0.875rem; width: 100%; text-align: left; }
   .survey-option:hover { border-color: #93C5FD; background: #EFF6FF; transform: translateX(3px); }
+  html[dir="rtl"] .survey-option { text-align: right; }
+  html[dir="rtl"] .survey-option:hover { transform: translateX(-3px); }
   .survey-option.selected { border-color: #2563EB; background: #EFF6FF; box-shadow: 0 2px 8px rgba(37,99,235,0.12); }
   .survey-error { color: #DC2626; font-size: 0.85rem; background: #FEF2F2; border: 1px solid #FCA5A5; border-radius: 8px; padding: 0.5rem 0.75rem; margin-top: 0.75rem; display: none; }
   .survey-nav { display: flex; gap: 0.75rem; margin-top: 1.75rem; }
@@ -76,19 +79,20 @@ const {
 {!embedded && (
   <div id="survey-loader" style="display:flex; position:fixed; inset:0; background:#F1F5F9; z-index:999; flex-direction:column; align-items:center; justify-content:center; gap:1rem;">
     <div style="width:44px; height:44px; border:4px solid #E2E8F0; border-top-color:#2563EB; border-radius:50%; animation:spin 0.8s linear infinite;"></div>
-    <p style="color:#6B7280; font-family:'Helvetica Neue',Helvetica,Arial,sans-serif; font-size:1rem;">Just a moment...</p>
+    <p style="color:#6B7280; font-family:'Helvetica Neue',Helvetica,Arial,sans-serif; font-size:1rem;" data-ar="لحظة من فضلك...">Just a moment...</p>
   </div>
 )}
 <style is:global>@keyframes spin { to { transform: rotate(360deg); } }</style>
 
 <EmailTypo />
+{!embedded && <LangToggle />}
 
 <div class:list={['survey-wrap', embedded && 'survey-wrap--embedded']} id="survey-content" style="display:none;" data-collect-contact={collectContact ? 'true' : 'false'} data-intake-log={intakeLog ? 'true' : 'false'} data-qualified-dest={qualifiedDest}>
   <div class="survey-card">
 
     {!embedded && (
       <div style="text-align:center; margin-bottom:1.25rem;">
-        <div style="display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:0.75rem;">
+        <div class="survey-brand" style="display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:0.75rem;">
           <img src="/Droparabia.png" alt="Droparabia" style="height:72px;" />
           <span style="font-family:'IBrand', sans-serif; font-size:3rem; font-weight:400; color:#0f172a;">Droparabia</span>
         </div>
@@ -104,24 +108,26 @@ const {
       <div class="survey-page" data-field="contact" data-contact="true">
         <div class="survey-fields">
           <div class="survey-field">
-            <label for="contact-name">Full name</label>
-            <input type="text" id="contact-name" name="FIRSTNAME" placeholder="First and Last Name" autocomplete="name" />
-            <p class="survey-field-err" id="contact-name-err">Please enter your name</p>
+            <label for="contact-name" data-ar="الاسم الكامل">Full name</label>
+            <input type="text" id="contact-name" name="FIRSTNAME" placeholder="First and Last Name" data-ar-placeholder="الاسم الأول والأخير" autocomplete="name" />
+            <p class="survey-field-err" id="contact-name-err" data-ar="يرجى إدخال اسمك">Please enter your name</p>
           </div>
           <div class="survey-field">
-            <label for="contact-email">Email</label>
-            <input type="email" id="contact-email" name="EMAIL" placeholder="Your Best Email" autocomplete="email" inputmode="email" />
-            <p class="survey-field-err" id="contact-email-err">Please enter a valid email address</p>
-            <!-- Offered on blur, never applied on its own; submitting is not blocked by it. -->
+            <label for="contact-email" data-ar="البريد الإلكتروني">Email</label>
+            <input type="email" id="contact-email" name="EMAIL" placeholder="Your Best Email" data-ar-placeholder="بريدك الإلكتروني" autocomplete="email" inputmode="email" />
+            <p class="survey-field-err" id="contact-email-err" data-ar="يرجى إدخال بريد إلكتروني صحيح">Please enter a valid email address</p>
+            <!-- Offered on blur, never applied on its own; submitting is not blocked by it.
+                 No data-ar: wraps a child button, and a plain textContent swap would wipe
+                 it out. Left English-only, same call as the modal's version. -->
             <p class="survey-typo" id="contact-email-typo">Did you mean <button type="button" class="survey-typo-btn" id="contact-email-typo-btn"></button>?</p>
           </div>
           <div class="survey-field">
-            <label for="contact-phone">WhatsApp number</label>
+            <label for="contact-phone" data-ar="رقم الواتساب">WhatsApp number</label>
             <div class="survey-phone">
               <PhoneCountrySelect inputId="contact-country" name="SMS__COUNTRY_CODE" />
               <input type="tel" id="contact-phone" name="SMS" placeholder="70 123 456" autocomplete="tel" inputmode="tel" />
             </div>
-            <p class="survey-field-err" id="contact-phone-err">Please enter a valid phone number for the country you picked</p>
+            <p class="survey-field-err" id="contact-phone-err" data-ar="يرجى إدخال رقم هاتف صحيح للدولة التي اخترتها">Please enter a valid phone number for the country you picked</p>
           </div>
         </div>
         <!-- Two honeypots. email_address_check is Brevo's own public field name, which a
@@ -129,87 +135,87 @@ const {
              beside it. Either one arriving filled is treated as a bot. -->
         <input type="text" id="contact-hp-brevo" name="email_address_check" value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="survey-hp" />
         <input type="text" id="contact-hp-site" name="company_website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="survey-hp" />
-        <div class="survey-error" id="err-0">Something went wrong, please try again</div>
+        <div class="survey-error" id="err-0" data-ar="حدث خطأ ما، يرجى المحاولة مرة أخرى">Something went wrong, please try again</div>
       </div>
     )}
 
     <!-- Q1 -->
     <div class="survey-page" data-field="startingOrExploring">
-      <h2 class="survey-question">Are you looking to start building an online business for yourself or you're just exploring?</h2>
+      <h2 class="survey-question" data-ar="هل تتطلع لبدء مشروع تجاري إلكتروني خاص بك أم أنك تستكشف فقط؟">Are you looking to start building an online business for yourself or you're just exploring?</h2>
       <div class="survey-options">
-        <button class="survey-option" data-value="starting">Yes I wanna start an online business</button>
-        <button class="survey-option" data-value="exploring">No, just looking around</button>
+        <button class="survey-option" data-value="starting" data-ar="نعم، أريد بدء مشروع تجاري إلكتروني">Yes I wanna start an online business</button>
+        <button class="survey-option" data-value="exploring" data-ar="لا، أنا أستكشف فقط">No, just looking around</button>
       </div>
-      <div class="survey-error" id="err-1">Please select an option to continue</div>
+      <div class="survey-error" id="err-1" data-ar="يرجى اختيار إجابة للمتابعة">Please select an option to continue</div>
     </div>
 
     <!-- Q2 -->
     <div class="survey-page" data-field="stopped">
-      <h2 class="survey-question">What is currently stopping you from starting your very own online business?</h2>
+      <h2 class="survey-question" data-ar="ما الذي يمنعك حالياً من بدء مشروعك التجاري الإلكتروني الخاص؟">What is currently stopping you from starting your very own online business?</h2>
       <div class="survey-options">
-        <button class="survey-option" data-value="noPath">No clear path or strategy</button>
-        <button class="survey-option" data-value="afraid">Afraid of risking my time and money</button>
-        <button class="survey-option" data-value="neverThought">I never thought about it</button>
+        <button class="survey-option" data-value="noPath" data-ar="لا توجد خطة أو مسار واضح">No clear path or strategy</button>
+        <button class="survey-option" data-value="afraid" data-ar="خوف من المخاطرة بوقتي ومالي">Afraid of risking my time and money</button>
+        <button class="survey-option" data-value="neverThought" data-ar="لم أفكر بالأمر من قبل">I never thought about it</button>
       </div>
-      <div class="survey-error" id="err-2">Please select an option to continue</div>
+      <div class="survey-error" id="err-2" data-ar="يرجى اختيار إجابة للمتابعة">Please select an option to continue</div>
     </div>
 
     <!-- Q3 -->
     <div class="survey-page" data-field="readyToStart">
-      <h2 class="survey-question">If Droparabia gave you the tools which you can use to build the business + community and advisory support, would you be willing to get started?</h2>
+      <h2 class="survey-question" data-ar="لو قدمت لك دروبارابيا الأدوات لبناء المشروع + مجتمع ودعم استشاري، هل أنت مستعد للبدء؟">If Droparabia gave you the tools which you can use to build the business + community and advisory support, would you be willing to get started?</h2>
       <div class="survey-options">
-        <button class="survey-option" data-value="yes">Yes for sure!</button>
-        <button class="survey-option" data-value="learnMore">I'd like to learn more first</button>
-        <button class="survey-option" data-value="notInterested" data-end="true">Not interested at the moment</button>
+        <button class="survey-option" data-value="yes" data-ar="نعم بالتأكيد!">Yes for sure!</button>
+        <button class="survey-option" data-value="learnMore" data-ar="أود معرفة المزيد أولاً">I'd like to learn more first</button>
+        <button class="survey-option" data-value="notInterested" data-end="true" data-ar="غير مهتم حالياً">Not interested at the moment</button>
       </div>
-      <div class="survey-error" id="err-3">Please select an option to continue</div>
+      <div class="survey-error" id="err-3" data-ar="يرجى اختيار إجابة للمتابعة">Please select an option to continue</div>
     </div>
 
     <!-- Q4 -->
     <div class="survey-page" data-field="budget">
-      <h2 class="survey-question">We require our users to have a sufficient budget of $700-$1,000, which is a yearly subscription for the SaaS we're offering<br><br>Do you have the budget?</h2>
+      <h2 class="survey-question" data-ar="نطلب من مستخدمينا توفر ميزانية كافية تتراوح بين 700$ و1,000$، وهي اشتراك سنوي للمنصة التي نقدمها<br><br>هل لديك هذه الميزانية؟">We require our users to have a sufficient budget of $700-$1,000, which is a yearly subscription for the SaaS we're offering<br><br>Do you have the budget?</h2>
       <div class="survey-options">
-        <button class="survey-option" data-value="yes">Yes I have the budget!</button>
-        <button class="survey-option" data-value="partial">I have at least $700</button>
-        <button class="survey-option" data-value="no" data-end="true">No I don't have the budget</button>
+        <button class="survey-option" data-value="yes" data-ar="نعم، لدي الميزانية!">Yes I have the budget!</button>
+        <button class="survey-option" data-value="partial" data-ar="لدي 700$ على الأقل">I have at least $700</button>
+        <button class="survey-option" data-value="no" data-end="true" data-ar="لا، ليست لدي الميزانية">No I don't have the budget</button>
       </div>
-      <div class="survey-error" id="err-4">Please select an option to continue</div>
+      <div class="survey-error" id="err-4" data-ar="يرجى اختيار إجابة للمتابعة">Please select an option to continue</div>
     </div>
 
     <!-- Q6 -->
     <div class="survey-page" data-field="effort">
-      <h2 class="survey-question">Droparabia and our community will provide you with the BEST support to help you launch and scale your business but only if you're willing to put in the effort (even if you fail at first)<br><br>Are you willing to work hard to achieve your goal?</h2>
+      <h2 class="survey-question" data-ar="ستقدم لك دروبارابيا ومجتمعنا أفضل دعم لإطلاق وتنمية مشروعك، لكن فقط إذا كنت مستعداً لبذل الجهد (حتى لو فشلت في البداية)<br><br>هل أنت مستعد للعمل بجد لتحقيق هدفك؟">Droparabia and our community will provide you with the BEST support to help you launch and scale your business but only if you're willing to put in the effort (even if you fail at first)<br><br>Are you willing to work hard to achieve your goal?</h2>
       <div class="survey-options">
-        <button class="survey-option" data-value="hardWork">Yes I am</button>
-        <button class="survey-option" data-value="doMyBest">I'll do my best</button>
+        <button class="survey-option" data-value="hardWork" data-ar="نعم بالتأكيد">Yes I am</button>
+        <button class="survey-option" data-value="doMyBest" data-ar="سأبذل قصارى جهدي">I'll do my best</button>
       </div>
-      <div class="survey-error" id="err-6">Please select an option to continue</div>
+      <div class="survey-error" id="err-6" data-ar="يرجى اختيار إجابة للمتابعة">Please select an option to continue</div>
     </div>
 
     <!-- Q7 -->
     <div class="survey-page" data-field="howSoon">
-      <h2 class="survey-question">If you're qualified to access the Droparabia system and all other resources, how soon can you start?</h2>
+      <h2 class="survey-question" data-ar="إذا كنت مؤهلاً للوصول إلى نظام دروبارابيا وجميع الموارد الأخرى، متى يمكنك البدء؟">If you're qualified to access the Droparabia system and all other resources, how soon can you start?</h2>
       <div class="survey-options">
-        <button class="survey-option" data-value="today">Today</button>
-        <button class="survey-option" data-value="asSoonAsICan">As soon as I can</button>
-        <button class="survey-option" data-value="notReady" data-end="true">I'm not ready yet</button>
+        <button class="survey-option" data-value="today" data-ar="اليوم">Today</button>
+        <button class="survey-option" data-value="asSoonAsICan" data-ar="في أقرب وقت ممكن">As soon as I can</button>
+        <button class="survey-option" data-value="notReady" data-end="true" data-ar="لست مستعداً بعد">I'm not ready yet</button>
       </div>
-      <div class="survey-error" id="err-7">Please select an option to continue</div>
+      <div class="survey-error" id="err-7" data-ar="يرجى اختيار إجابة للمتابعة">Please select an option to continue</div>
     </div>
 
     <!-- Q8 -->
     <div class="survey-page" data-field="attendCall">
-      <h2 class="survey-question">If we book you a call with one of our advisors, will you 100% attend the call or is there a chance you might not attend?</h2>
+      <h2 class="survey-question" data-ar="إذا حجزنا لك مكالمة مع أحد مستشارينا، هل ستحضرها بنسبة 100% أم أن هناك احتمال ألا تحضر؟">If we book you a call with one of our advisors, will you 100% attend the call or is there a chance you might not attend?</h2>
       <div class="survey-options">
-        <button class="survey-option" data-value="willAttend">I'll be sure to attend</button>
-        <button class="survey-option" data-value="mightCancel">I'll let you know If i had to cancel</button>
+        <button class="survey-option" data-value="willAttend" data-ar="سأحضر بالتأكيد">I'll be sure to attend</button>
+        <button class="survey-option" data-value="mightCancel" data-ar="سأعلمكم إذا اضطررت للإلغاء">I'll let you know If i had to cancel</button>
       </div>
-      <div class="survey-error" id="err-8">Please select an option to continue</div>
+      <div class="survey-error" id="err-8" data-ar="يرجى اختيار إجابة للمتابعة">Please select an option to continue</div>
     </div>
 
     <div class="survey-nav">
-      <button class="survey-btn survey-btn-secondary" id="btn-prev" style="display:none" onclick="prevPage()">← Previous</button>
-      <button class="survey-btn" id="btn-next" onclick="nextPage()">Next →</button>
+      <button class="survey-btn survey-btn-secondary" id="btn-prev" style="display:none" onclick="prevPage()" data-ar="← السابق">← Previous</button>
+      <button class="survey-btn" id="btn-next" onclick="nextPage()" data-ar="التالي →">Next →</button>
     </div>
 
   </div>
@@ -357,7 +363,9 @@ const {
     document.getElementById('progress-bar').style.width = (((page + 1) / total) * 100) + '%';
     document.getElementById('btn-prev').style.display = page > 0 ? 'inline-block' : 'none';
     var btn = document.getElementById('btn-next');
-    btn.textContent = page === total - 1 ? 'Complete ✓' : 'Next →';
+    var isAr = document.documentElement.getAttribute('lang') === 'ar';
+    if (page === total - 1) btn.textContent = isAr ? 'إتمام ✓' : 'Complete ✓';
+    else btn.textContent = isAr ? '← التالي' : 'Next →';
   }
 
   function prevPage() {
@@ -409,7 +417,7 @@ const {
 
     var btn = document.getElementById('btn-next');
     btn.disabled = true;
-    btn.textContent = 'Processing...';
+    btn.textContent = document.documentElement.getAttribute('lang') === 'ar' ? 'جارٍ المعالجة...' : 'Processing...';
 
     // Handed to /choose-schedule so the booked row carries the answers too.
     var picked = collectedAnswers();

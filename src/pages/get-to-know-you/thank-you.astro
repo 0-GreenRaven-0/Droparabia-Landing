@@ -1,5 +1,6 @@
 ---
 import AdClickCapture from '../../components/AdClickCapture.astro';
+import LangToggle from '../../components/LangToggle.astro';
 ---
 
 <!-- Where a qualified lead from /get-to-know-you lands. No calendar here: this funnel
@@ -81,10 +82,11 @@ import AdClickCapture from '../../components/AdClickCapture.astro';
     height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <!-- End Google Tag Manager (noscript) -->
 
+    <LangToggle />
     <main class="ty-card">
       <img src="/Droparabia.png" alt="Droparabia" class="ty-logo" width="296" height="80" />
-      <h1 class="ty-headline">Thank you for your <span class="hl">time!</span></h1>
-      <p class="ty-sub">Our team will contact you very soon!</p>
+      <h1 class="ty-headline" data-ar="شكراً لوقتك!">Thank you for your <span class="hl">time!</span></h1>
+      <p class="ty-sub" data-ar="سيتواصل معك فريقنا قريباً جداً!">Our team will contact you very soon!</p>
     </main>
   </body>
 </html>

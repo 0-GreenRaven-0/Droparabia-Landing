@@ -1,0 +1,146 @@
+---
+// Simple EN/AR toggle: no dictionary files, no build step. Every translatable element
+// just carries its Arabic text right next to the English in a data-ar="..." attribute;
+// clicking the button swaps text content and flips dir. The choice is remembered in
+// localStorage so it carries across pages (plain multi-page site, no client router).
+---
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@100..900&family=Noto+Sans+Arabic:wght@100..900&display=swap" rel="stylesheet" />
+
+<button type="button" class="lang-toggle" id="lang-toggle" aria-label="Switch language">
+  <span class="lang-toggle-en">EN</span><span class="lang-toggle-sep">/</span><span class="lang-toggle-ar">ع</span>
+</button>
+
+<style is:global>
+  /* !important + a universal selector: plenty of elements across the site set their own
+     font-family inline or via a scoped `body { ... }` rule in their own page, both of
+     which would otherwise beat this (inline always wins over a stylesheet rule, and a
+     page's own scoped rule can out-specificity an unscoped one). This is the only way to
+     make the swap actually show up everywhere once dir="rtl", short of hunting down every
+     inline style individually. */
+  html[dir="rtl"] body,
+  html[dir="rtl"] body * {
+    font-family: 'Noto Kufi Arabic', 'Noto Sans Arabic', 'Helvetica Neue', Helvetica, Arial, sans-serif !important;
+  }
+
+  /* The Noto faces are served with a unicode-range covering Arabic only, so Latin
+     characters skip straight past them to whatever comes next in the stack. That's what
+     keeps English words (brand names, emails, droparabia.com, $ figures) on their own
+     face instead of being dragged along with the Arabic. These two rules exist so that
+     "whatever comes next" is the face the element actually used in English, rather than
+     the Helvetica default above: anything set in IBrand stays IBrand, and the booking
+     page's DM Sans stays DM Sans. Weights are never touched by any of this. */
+  html[dir="rtl"] [style*="IBrand"],
+  html[dir="rtl"] .hero-brand-name,
+  html[dir="rtl"] .headline,
+  html[dir="rtl"] .headline-word,
+  html[dir="rtl"] .section-heading,
+  html[dir="rtl"] .stat-figure,
+  html[dir="rtl"] .vt-heading,
+  html[dir="rtl"] .vt-pill,
+  html[dir="rtl"] .fit-heading,
+  html[dir="rtl"] .fit-cta-title,
+  html[dir="rtl"] .footer-logo-name,
+  html[dir="rtl"] .ty-headline,
+  html[dir="rtl"] #thank-you-view .hl,
+  html[dir="rtl"] #thank-you-view .confirm-headline,
+  html[dir="rtl"] #thank-you-view .video-headline,
+  html[dir="rtl"] #thank-you-view .faq-headline,
+  html[dir="rtl"] #thank-you-view .step3-headline {
+    font-family: 'Noto Kufi Arabic', 'Noto Sans Arabic', 'IBrand', 'Helvetica Neue', Helvetica, Arial, sans-serif !important;
+  }
+
+  html[dir="rtl"] #thank-you-view,
+  html[dir="rtl"] #thank-you-view .faq-item summary,
+  html[dir="rtl"] #thank-you-view .faq-body,
+  html[dir="rtl"] #thank-you-view .section-label,
+  html[dir="rtl"] #thank-you-view .confirm-sub,
+  html[dir="rtl"] #thank-you-view .step3-sub {
+    font-family: 'Noto Kufi Arabic', 'Noto Sans Arabic', 'DM Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif !important;
+  }
+
+  /* Trustpilot's lockup is a fixed piece of brand furniture — score, stars, wordmark in
+     that order. Letting the flex row mirror would reorder it into something Trustpilot
+     doesn't use anywhere. */
+  html[dir="rtl"] .tp-head,
+  html[dir="rtl"] .tp-rating {
+    direction: ltr;
+  }
+
+  /* "Droparabia" is a brand name and never gets translated, so its lockup should read
+     identically in both languages: logo first, wordmark after it, in IBrand. Without
+     this the flex row mirrors under RTL and the logo jumps to the right of the name. */
+  html[dir="rtl"] .hero-brand,
+  html[dir="rtl"] .footer-logo-link,
+  html[dir="rtl"] .pp-nav-logo,
+  html[dir="rtl"] .survey-brand {
+    direction: ltr;
+  }
+</style>
+
+<style>
+  .lang-toggle {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    z-index: 500;
+    background: #f0f0f0;
+    color: #111827;
+    border: 1px solid #000ff8;
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+  }
+  .lang-toggle-sep { opacity: 0.5; margin: 0 4px; }
+</style>
+
+<script is:inline>
+  (function () {
+    function apply(lang) {
+      var isAr = lang === 'ar';
+      document.documentElement.setAttribute('lang', isAr ? 'ar' : 'en');
+      document.documentElement.setAttribute('dir', isAr ? 'rtl' : 'ltr');
+      document.querySelectorAll('[data-ar]').forEach(function (el) {
+        if (!el.hasAttribute('data-en')) el.setAttribute('data-en', el.textContent);
+        el.textContent = isAr ? el.getAttribute('data-ar') : el.getAttribute('data-en');
+      });
+      document.querySelectorAll('[data-ar-placeholder]').forEach(function (el) {
+        if (!el.hasAttribute('data-en-placeholder')) el.setAttribute('data-en-placeholder', el.getAttribute('placeholder') || '');
+        el.setAttribute('placeholder', isAr ? el.getAttribute('data-ar-placeholder') : el.getAttribute('data-en-placeholder'));
+      });
+      try { localStorage.setItem('da_lang', isAr ? 'ar' : 'en'); } catch (_) {}
+    }
+    window.daApplyLang = apply;
+
+    // This script sits near the top of the page, so it runs the instant the browser
+    // parses this point in the HTML — before the rest of the page (hero, FAQ, etc.) has
+    // even been parsed. Calling apply() right here would only catch the handful of
+    // [data-ar] elements that exist that early, silently skipping everything else;
+    // the first real toggle click would then have to "catch up" on those missed
+    // elements before anything visibly changed, making it look like it took two clicks.
+    // Waiting for the full DOM fixes that at the source.
+    function init() {
+      var saved = 'en';
+      try { saved = localStorage.getItem('da_lang') || 'en'; } catch (_) {}
+      apply(saved);
+
+      var btn = document.getElementById('lang-toggle');
+      if (btn) {
+        btn.addEventListener('click', function () {
+          apply(document.documentElement.getAttribute('lang') === 'ar' ? 'en' : 'ar');
+        });
+      }
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+  })();
+</script>

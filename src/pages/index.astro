@@ -4,6 +4,7 @@ import { siInstagram, siThreads, siYoutube } from 'simple-icons';
 import PhoneCountrySelect from '../components/PhoneCountrySelect.astro';
 import EmailTypo from '../components/EmailTypo.astro';
 import HexBackground from '../components/HexBackground.astro';
+import LangToggle from '../components/LangToggle.astro';
 
 // Trustpilot's own rating blocks (512x96) from /public. Only the 5 and 4.5 star blocks
 // exist, which covers every review below; a lower-rated review needs its own asset
@@ -14,22 +15,25 @@ const STAR_BLOCKS: Record<string, string> = { '5': '/stars-5.svg', '4.5': '/star
 const HEADLINE = 'How 800+ Lebanese launched their e-com businesses without owning a single product';
 
 // Real Trustpilot reviews, copied verbatim (newest first). Dates are the review dates
-// shown on Trustpilot; every one of these is 5 stars.
+// shown on Trustpilot; every one of these is 5 stars. textAr/dateAr are translations of
+// the same reviews for the Arabic toggle — the English above stays the record of what
+// was actually written on Trustpilot, and is what shows by default.
 const trustpilotReviews = [
-  { name: 'Hussein H.', date: 'Oct 31, 2026', stars: 5, text: "It is incredibly user-friendly, well-organized, and easy to navigate, even for beginners. It makes getting started in e-commerce much easier.\n\nWhat makes it even more valuable is the opportunity it offers during these challenging times of economic instability. In a country like Lebanon, where finding stable income opportunities isn't always easy, platforms like DropArabia can open new doors, encourage entrepreneurship, and help people build additional sources of income.\n\nHonestly, it's a great investment for anyone looking to enter the world of e-commerce. Highly recommended!" },
-  { name: 'Liana Ammar', date: 'Oct 15, 2026', stars: 5, text: 'I you want to enter in the e-com world, or dropshipping, Droparabia is a great place to start. You will learn from A to Z all the steps to reach your first sales. A very helpful and friendly team will be accompanying you. And they are always making adjustments to the platform to make it more user-friendly. I highly recommend Droparabia for all those who want to start your journey in e-com or dropshipping.' },
-  { name: 'nagi', date: 'Oct 11, 2026', stars: 5, text: "what makes my experience with Droparabia stand out is the community. Starting in e-commerce with no previous experience comes with many questions, and being surrounded by people who share the same goals makes the journey feel more challenging. You feel part of something, and that gives you motivation to keep moving forward. Helpful support and great guidance also make the difference. I'm still learning and building my store, so I can't speak about long term results yet, but I appreciate having both, a direction to follow and a community to learn alongside. For me, that combination is the biggest strength of Droparabia.\nNagi Salameh" },
-  { name: 'Michel Hsan', date: 'Sep 27, 2026', stars: 5, text: 'This application significantly helps reduce shipping costs by allowing you to source the product without having to handle the shipping process yourself.' },
-  { name: 'geo kazan', date: 'Aug 29, 2026', stars: 5, text: 'The system works if you stay consistent and put enough effort' },
-  { name: 'Karim Sabeh', date: 'Jul 16, 2026', stars: 5, text: 'AMAZING program it helps lebanese make a living from home and iam taking thousand of dollars its now a routine its not a side job everyone is helpful and you have logistics and support teams beside you also with inventory without paying upfront, very recommended to join i make 3-9k a month from it from my laptop w iam 15 yearss old' },
-  { name: 'Karim Moghnieh', date: 'Jun 18, 2026', stars: 5, text: 'Professional, reliable, and knowledgeable team. Helped spark out my career in freelancing!' },
-  { name: 'MD Tech', date: 'Jun 16, 2026', stars: 5, text: "It's a very successful system and provides professional courses and continuous feedback and support for students. High quality products, excellent storage and packaging and smooth money transactions.\n\nVery recommended for people who want to start a small e-com business with a small capitol" },
-  { name: 'Tarek', date: 'May 26, 2026', stars: 5, text: 'Smooth experience using this app. The platform is easy to use and order processing is simple. Definitely a useful app for anyone running a dropshipping business.' },
+  { name: 'Hussein H.', date: 'Oct 31, 2026', dateAr: '31 أكتوبر 2026', stars: 5, text: "It is incredibly user-friendly, well-organized, and easy to navigate, even for beginners. It makes getting started in e-commerce much easier.\n\nWhat makes it even more valuable is the opportunity it offers during these challenging times of economic instability. In a country like Lebanon, where finding stable income opportunities isn't always easy, platforms like DropArabia can open new doors, encourage entrepreneurship, and help people build additional sources of income.\n\nHonestly, it's a great investment for anyone looking to enter the world of e-commerce. Highly recommended!", textAr: "المنصة سهلة الاستخدام للغاية ومنظمة وسهلة التصفح، حتى للمبتدئين. تجعل البدء في التجارة الإلكترونية أسهل بكثير.\n\nوما يزيدها قيمة هو الفرصة التي تقدمها في ظل هذه الأوقات الصعبة من عدم الاستقرار الاقتصادي. في بلد مثل لبنان، حيث إيجاد مصادر دخل مستقرة ليس بالأمر السهل دائماً، يمكن لمنصات مثل دروبارابيا أن تفتح أبواباً جديدة وتشجع على ريادة الأعمال وتساعد الناس على بناء مصادر دخل إضافية.\n\nبصراحة، إنه استثمار ممتاز لأي شخص يريد دخول عالم التجارة الإلكترونية. أنصح به بشدة!" },
+  { name: 'Liana Ammar', date: 'Oct 15, 2026', dateAr: '15 أكتوبر 2026', stars: 5, text: 'I you want to enter in the e-com world, or dropshipping, Droparabia is a great place to start. You will learn from A to Z all the steps to reach your first sales. A very helpful and friendly team will be accompanying you. And they are always making adjustments to the platform to make it more user-friendly. I highly recommend Droparabia for all those who want to start your journey in e-com or dropshipping.', textAr: 'إذا كنت تريد دخول عالم التجارة الإلكترونية أو الدروبشيبينغ، فإن دروبارابيا مكان رائع للبدء. ستتعلم من الألف إلى الياء كل الخطوات للوصول إلى أول مبيعاتك. سيرافقك فريق ودود ومتعاون جداً. وهم يطوّرون المنصة باستمرار لتصبح أسهل في الاستخدام. أنصح بشدة بدروبارابيا لكل من يريد بدء رحلته في التجارة الإلكترونية أو الدروبشيبينغ.' },
+  { name: 'nagi', date: 'Oct 11, 2026', dateAr: '11 أكتوبر 2026', stars: 5, text: "what makes my experience with Droparabia stand out is the community. Starting in e-commerce with no previous experience comes with many questions, and being surrounded by people who share the same goals makes the journey feel more challenging. You feel part of something, and that gives you motivation to keep moving forward. Helpful support and great guidance also make the difference. I'm still learning and building my store, so I can't speak about long term results yet, but I appreciate having both, a direction to follow and a community to learn alongside. For me, that combination is the biggest strength of Droparabia.\nNagi Salameh", textAr: "ما يميّز تجربتي مع دروبارابيا هو المجتمع. البدء في التجارة الإلكترونية دون خبرة سابقة يأتي مع أسئلة كثيرة، ووجودك بين أشخاص يشاركونك الأهداف نفسها يجعل الرحلة أسهل. تشعر أنك جزء من شيء ما، وهذا يمنحك الحافز للاستمرار. الدعم المفيد والإرشاد الممتاز يصنعان الفرق أيضاً. ما زلت أتعلم وأبني متجري، لذا لا أستطيع الحديث عن النتائج طويلة المدى بعد، لكنني أقدّر وجود الاثنين معاً: اتجاه أسير عليه ومجتمع أتعلم إلى جانبه. بالنسبة لي، هذا المزيج هو أكبر نقاط قوة دروبارابيا.\nناجي سلامة" },
+  { name: 'Michel Hsan', date: 'Sep 27, 2026', dateAr: '27 سبتمبر 2026', stars: 5, text: 'This application significantly helps reduce shipping costs by allowing you to source the product without having to handle the shipping process yourself.', textAr: 'هذا التطبيق يساعد بشكل كبير على خفض تكاليف الشحن من خلال تمكينك من توفير المنتج دون الحاجة إلى إدارة عملية الشحن بنفسك.' },
+  { name: 'geo kazan', date: 'Aug 29, 2026', dateAr: '29 أغسطس 2026', stars: 5, text: 'The system works if you stay consistent and put enough effort', textAr: 'النظام ينجح إذا التزمت بالاستمرارية وبذلت جهداً كافياً' },
+  { name: 'Karim Sabeh', date: 'Jul 16, 2026', dateAr: '16 يوليو 2026', stars: 5, text: 'AMAZING program it helps lebanese make a living from home and iam taking thousand of dollars its now a routine its not a side job everyone is helpful and you have logistics and support teams beside you also with inventory without paying upfront, very recommended to join i make 3-9k a month from it from my laptop w iam 15 yearss old', textAr: 'برنامج رائع يساعد اللبنانيين على كسب رزقهم من المنزل، وأنا أحقق آلاف الدولارات وأصبح الأمر روتيناً وليس عملاً جانبياً. الجميع متعاون ولديك فرق لوجستية ودعم إلى جانبك، بالإضافة إلى المخزون دون دفع مسبق. أنصح بشدة بالانضمام، أحقق من 3 إلى 9 آلاف دولار شهرياً من جهاز الكمبيوتر المحمول وعمري 15 سنة' },
+  { name: 'Karim Moghnieh', date: 'Jun 18, 2026', dateAr: '18 يونيو 2026', stars: 5, text: 'Professional, reliable, and knowledgeable team. Helped spark out my career in freelancing!', textAr: 'فريق محترف وموثوق وذو خبرة. ساعدني على إطلاق مسيرتي في العمل الحر!' },
+  { name: 'MD Tech', date: 'Jun 16, 2026', dateAr: '16 يونيو 2026', stars: 5, text: "It's a very successful system and provides professional courses and continuous feedback and support for students. High quality products, excellent storage and packaging and smooth money transactions.\n\nVery recommended for people who want to start a small e-com business with a small capitol", textAr: "إنه نظام ناجح جداً ويقدم دورات احترافية ومتابعة ودعماً مستمراً للمتدربين. منتجات عالية الجودة، وتخزين وتغليف ممتازان، ومعاملات مالية سلسة.\n\nأنصح به بشدة لمن يريد بدء مشروع تجارة إلكترونية صغير برأس مال صغير" },
+  { name: 'Tarek', date: 'May 26, 2026', dateAr: '26 مايو 2026', stars: 5, text: 'Smooth experience using this app. The platform is easy to use and order processing is simple. Definitely a useful app for anyone running a dropshipping business.', textAr: 'تجربة سلسة في استخدام هذا التطبيق. المنصة سهلة الاستخدام ومعالجة الطلبات بسيطة. تطبيق مفيد بالتأكيد لأي شخص يدير مشروع دروبشيبينغ.' },
 ];
 ---
 
 <Layout>
 
+  <LangToggle />
   <EmailTypo />
 
 
@@ -48,12 +52,15 @@ const trustpilotReviews = [
         <span class="hero-brand-name">Droparabia</span>
       </a>
 
-      <p class="hero-disclaimer">Droparabia provides tools and guidance for building and running an e-commerce business and not a "get-rich-quick" scheme</p>
+      <p class="hero-disclaimer" data-ar='تقدم دروبارابيا أدوات وإرشادات لبناء وإدارة مشروع تجارة إلكترونية، وليست وسيلة "للربح السريع"'>Droparabia provides tools and guidance for building and running an e-commerce business and not a "get-rich-quick" scheme</p>
 
       <!-- One span per word: the gradient is clipped to each word's own height, so every
            word runs black into blue. Across the whole block it would instead stretch over
-           both lines, painting the first line black and the second line blue. -->
-      <h1 class="headline">{HEADLINE.split(' ').map((word, i) => (<>{i > 0 && ' '}<span class="headline-word">{word}</span></>))}</h1>
+           both lines, painting the first line black and the second line blue.
+           data-ar sits on the h1 itself — toggling to Arabic replaces the per-word spans
+           with plain text, losing the word-by-word gradient; accepted tradeoff for keeping
+           this simple. -->
+      <h1 class="headline" data-ar="كيف أطلق أكثر من 800 لبناني مشاريعهم التجارية الإلكترونية دون امتلاك أي منتج">{HEADLINE.split(' ').map((word, i) => (<>{i > 0 && ' '}<span class="headline-word">{word}</span></>))}</h1>
 
       <script is:inline>
         // One hook now, so nothing is being split-tested and the headline ships in the
@@ -65,13 +72,13 @@ const trustpilotReviews = [
         })();
       </script>
 
-      <p class="headline-sub">Using an <strong>AI-powered platform</strong> that finds in-demand products for the Lebanese market and <strong>delivers them to your customer's doorstep</strong></p>
+      <p class="headline-sub" data-ar="باستخدام منصة مدعومة بالذكاء الاصطناعي تكتشف المنتجات الأكثر طلباً في السوق اللبناني وتوصلها إلى باب عميلك مباشرة">Using an <strong>AI-powered platform</strong> that finds in-demand products for the Lebanese market and <strong>delivers them to your customer's doorstep</strong></p>
 
       <ul class="stat-strip">
-        <li><span class="stat-figure">$300K-$400K</span><span class="stat-label">generated in revenue by all sellers</span></li>
-        <li><span class="stat-figure">+800</span><span class="stat-label">sellers and brand owners</span></li>
-        <li><span class="stat-figure">90%</span><span class="stat-label">delivery success rate in COD</span></li>
-        <li><span class="stat-figure">Official Shopify Partner</span></li>
+        <li><span class="stat-figure">$300K-$400K</span><span class="stat-label" data-ar="من الإيرادات حققها جميع البائعين">generated in revenue by all sellers</span></li>
+        <li><span class="stat-figure">+800</span><span class="stat-label" data-ar="بائع وصاحب علامة تجارية">sellers and brand owners</span></li>
+        <li><span class="stat-figure">90%</span><span class="stat-label" data-ar="نسبة نجاح التوصيل للدفع عند الاستلام">delivery success rate in COD</span></li>
+        <li><span class="stat-figure" data-ar="شريك شوبيفاي الرسمي">Official Shopify Partner</span></li>
       </ul>
 
       <!-- VSL — plain Plyr play button; subscription is gated behind the play click itself.
@@ -104,8 +111,8 @@ const trustpilotReviews = [
            subscribed this session) — see the "unlockVideo"-equivalent block in the
            Plyr script below. Starts locked (grey, inert) until 40% of the VSL has
            been watched. -->
-      <p class="book-cta-gate" id="book-cta-gate" style="display:none">Watch at least 40% of the tutorial to see if you qualify to access Droparabia</p>
-      <a href="/survey" class="book-cta is-locked" id="book-cta" style="display:none" aria-disabled="true">
+      <p class="book-cta-gate" id="book-cta-gate" style="display:none" data-ar="شاهد 40% على الأقل من الفيديو التدريبي لمعرفة ما إذا كنت مؤهلاً للانضمام إلى دروبارابيا">Watch at least 40% of the tutorial to see if you qualify to access Droparabia</p>
+      <a href="/survey" class="book-cta is-locked" id="book-cta" style="display:none" aria-disabled="true" data-ar="تحقق من أهليتك">
         See if you qualify
       </a>
 
@@ -116,13 +123,13 @@ const trustpilotReviews = [
   <section class="proof-section" id="case-studies">
     <h2 class="section-heading">
       <svg class="heading-arrow" viewBox="0 0 24 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2 L12 22 M4 15 L12 24 L20 15" stroke="url(#arrowGrad3)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><defs><linearGradient id="arrowGrad3" x1="12" y1="2" x2="12" y2="24" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#06a2d1"/><stop offset="100%" stop-color="#2745ff"/></linearGradient></defs></svg>
-      Weekly latest results
+      <span data-ar="أحدث النتائج الأسبوعية">Weekly latest results</span>
       <svg class="heading-arrow" viewBox="0 0 24 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2 L12 22 M4 15 L12 24 L20 15" stroke="url(#arrowGrad4)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><defs><linearGradient id="arrowGrad4" x1="12" y1="2" x2="12" y2="24" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#06a2d1"/><stop offset="100%" stop-color="#2745ff"/></linearGradient></defs></svg>
     </h2>
 
     <!-- Sits with the results it qualifies, not in the footer: the claim and the
          caveat have to be read together. -->
-    <p class="proof-disclaimer">Results vary and depend on each person's effort and circumstances. No earnings are guaranteed. Any results shared are individual experiences, not typical outcomes.</p>
+    <p class="proof-disclaimer" data-ar="تختلف النتائج وتعتمد على جهد كل شخص وظروفه. لا نضمن أي أرباح. أي نتائج معروضة هي تجارب فردية وليست نتائج معتادة.">Results vary and depend on each person's effort and circumstances. No earnings are guaranteed. Any results shared are individual experiences, not typical outcomes.</p>
 
     <!-- Carousel ported verbatim from droparabia-official's reviews page
          (CaseStudyCarousels.astro): same slide set with the newest testimonials first,
@@ -170,37 +177,37 @@ const trustpilotReviews = [
        before this ships. Plain grid, not a carousel: with exactly three cards there's
        nothing to page through, so no nav buttons either. -->
   <section class="vt-section" aria-labelledby="vt-heading">
-    <h2 class="vt-heading" id="vt-heading">Recent Success stories</h2>
+    <h2 class="vt-heading" id="vt-heading" data-ar="قصص نجاح حديثة">Recent Success stories</h2>
 
     <div class="vt-grid">
       <div class="vt-card-outer">
-        <span class="vt-pill">Karim — Accounting</span>
+        <span class="vt-pill" data-ar="كريم — محاسبة">Karim — Accounting</span>
         <a class="vt-card" href="https://youtu.be/pmKmT072hV4" target="_blank" rel="noopener" aria-label="Watch on YouTube">
           <img src="/karim.webp" alt="" class="vt-thumb" loading="lazy" width="480" height="270" />
           <span class="vt-play"><svg viewBox="0 0 68 48" aria-hidden="true"><path class="vt-play-bg" d="M66.5 7.7a8.6 8.6 0 0 0-6-6C55.2 0 34 0 34 0S12.8 0 7.5 1.6a8.6 8.6 0 0 0-6 6A89.6 89.6 0 0 0 0 24a89.6 89.6 0 0 0 1.5 16.3 8.6 8.6 0 0 0 6 6C12.8 48 34 48 34 48s21.2 0 26.5-1.6a8.6 8.6 0 0 0 6-6A89.6 89.6 0 0 0 68 24a89.6 89.6 0 0 0-1.5-16.3z"/><path d="M27 34l18-10-18-10z" fill="#fff"/></svg></span>
-          <span class="vt-watch">Watch on YouTube</span>
+          <span class="vt-watch" data-ar="شاهد على يوتيوب">Watch on YouTube</span>
         </a>
-        <p class="vt-caption">How Karim Made His First $8,297 In 90 Days In Lebanon</p>
+        <p class="vt-caption" data-ar="كيف حقق كريم أول 8,297$ خلال 90 يوماً في لبنان">How Karim Made His First $8,297 In 90 Days In Lebanon</p>
       </div>
 
       <div class="vt-card-outer">
-        <span class="vt-pill">Rahma — Sales Manager</span>
+        <span class="vt-pill" data-ar="رحمة — مديرة مبيعات">Rahma — Sales Manager</span>
         <a class="vt-card" href="https://youtu.be/AgI7SHIr2CU" target="_blank" rel="noopener" aria-label="Watch on YouTube">
           <img src="https://i.ytimg.com/vi/AgI7SHIr2CU/hqdefault.jpg" alt="" class="vt-thumb" loading="lazy" width="480" height="270" />
           <span class="vt-play"><svg viewBox="0 0 68 48" aria-hidden="true"><path class="vt-play-bg" d="M66.5 7.7a8.6 8.6 0 0 0-6-6C55.2 0 34 0 34 0S12.8 0 7.5 1.6a8.6 8.6 0 0 0-6 6A89.6 89.6 0 0 0 0 24a89.6 89.6 0 0 0 1.5 16.3 8.6 8.6 0 0 0 6 6C12.8 48 34 48 34 48s21.2 0 26.5-1.6a8.6 8.6 0 0 0 6-6A89.6 89.6 0 0 0 68 24a89.6 89.6 0 0 0-1.5-16.3z"/><path d="M27 34l18-10-18-10z" fill="#fff"/></svg></span>
-          <span class="vt-watch">Watch on YouTube</span>
+          <span class="vt-watch" data-ar="شاهد على يوتيوب">Watch on YouTube</span>
         </a>
-        <p class="vt-caption">How She Generated $1,600 in 30 Days Selling a High-Ticket Product in Lebanon</p>
+        <p class="vt-caption" data-ar="كيف حققت 1,600$ خلال 30 يوماً ببيع منتج عالي القيمة في لبنان">How She Generated $1,600 in 30 Days Selling a High-Ticket Product in Lebanon</p>
       </div>
 
       <div class="vt-card-outer">
-        <span class="vt-pill">Antoine — Software Engineer</span>
+        <span class="vt-pill" data-ar="أنطوان — مهندس برمجيات">Antoine — Software Engineer</span>
         <a class="vt-card" href="https://youtu.be/OxiSd1tXBwY" target="_blank" rel="noopener" aria-label="Watch on YouTube">
           <img src="https://i.ytimg.com/vi/OxiSd1tXBwY/hqdefault.jpg" alt="" class="vt-thumb" loading="lazy" width="480" height="270" />
           <span class="vt-play"><svg viewBox="0 0 68 48" aria-hidden="true"><path class="vt-play-bg" d="M66.5 7.7a8.6 8.6 0 0 0-6-6C55.2 0 34 0 34 0S12.8 0 7.5 1.6a8.6 8.6 0 0 0-6 6A89.6 89.6 0 0 0 0 24a89.6 89.6 0 0 0 1.5 16.3 8.6 8.6 0 0 0 6 6C12.8 48 34 48 34 48s21.2 0 26.5-1.6a8.6 8.6 0 0 0 6-6A89.6 89.6 0 0 0 68 24a89.6 89.6 0 0 0-1.5-16.3z"/><path d="M27 34l18-10-18-10z" fill="#fff"/></svg></span>
-          <span class="vt-watch">Watch on YouTube</span>
+          <span class="vt-watch" data-ar="شاهد على يوتيوب">Watch on YouTube</span>
         </a>
-        <p class="vt-caption">He Spent Money on Ads and Failed… Here&#39;s What Went Wrong</p>
+        <p class="vt-caption" data-ar="أنفق المال على الإعلانات وفشل... إليك ما حدث بالتفصيل">He Spent Money on Ads and Failed… Here&#39;s What Went Wrong</p>
       </div>
     </div>
   </section>
@@ -208,29 +215,29 @@ const trustpilotReviews = [
 
   <!-- ═══════════ 3. WHO IS DROPARABIA FOR ═══════════ -->
   <section class="fit-section" aria-labelledby="fit-heading">
-    <h2 class="fit-heading" id="fit-heading">Who is Droparabia for?</h2>
+    <h2 class="fit-heading" id="fit-heading" data-ar="لمن تناسب دروبارابيا؟">Who is Droparabia for?</h2>
     <div class="fit-grid">
       <div class="fit-card fit-card--yes">
-        <h3 class="fit-card-title">
+        <h3 class="fit-card-title" data-ar="دروبارابيا مناسبة لك إذا كنت:">
           It's for you if:
         </h3>
         <ul class="fit-list fit-list--yes">
-          <li>You're a Lebanese looking to build an online business next to your 9 to 5 or your studies</li>
-          <li>You're an E-com enthusiast seeking a solution to owning inventories, managing them or ordering huge shipments from China</li>
-          <li>You're struggling to build your own e-com business and want a system to help you step-by-step</li>
-          <li>Tired of YouTube tutorials, TikTok/Instagram short guides and systems that only work for the US market and not the Lebanese market</li>
-          <li>Ready to invest into starting your e-com business and you're willing to keep trying even if you fail at first</li>
+          <li data-ar="لبنانياً وتريد بناء مشروع تجاري إلكتروني إلى جانب عملك أو دراستك">You're a Lebanese looking to build an online business next to your 9 to 5 or your studies</li>
+          <li data-ar="مهتماً بالتجارة الإلكترونية وتبحث عن حل بدلاً من امتلاك المخزون أو إدارته أو طلب شحنات ضخمة من الصين">You're an E-com enthusiast seeking a solution to owning inventories, managing them or ordering huge shipments from China</li>
+          <li data-ar="تواجه صعوبة في بناء مشروعك الإلكتروني وتريد نظاماً يرشدك خطوة بخطوة">You're struggling to build your own e-com business and want a system to help you step-by-step</li>
+          <li data-ar="تعبت من فيديوهات يوتيوب وأدلة تيك توك/إنستغرام القصيرة والأنظمة التي تناسب السوق الأميركي فقط دون السوق اللبناني">Tired of YouTube tutorials, TikTok/Instagram short guides and systems that only work for the US market and not the Lebanese market</li>
+          <li data-ar="مستعداً للاستثمار في بدء مشروعك الإلكتروني وتواصل المحاولة حتى لو فشلت في البداية">Ready to invest into starting your e-com business and you're willing to keep trying even if you fail at first</li>
         </ul>
       </div>
 
       <div class="fit-card fit-card--no">
-        <h3 class="fit-card-title">
+        <h3 class="fit-card-title" data-ar="دروبارابيا ليست مناسبة لك إطلاقاً إذا كنت:">
           It's ABSOLUTELY not for you if:
         </h3>
         <ul class="fit-list fit-list--no">
-          <li>You're looking for a shortcut to become rich overnight</li>
-          <li>Unwilling or unable to put any kind of effort or invest into building your own business</li>
-          <li>You can't give it a consistent time every week</li>
+          <li data-ar="تبحث عن طريقة سريعة لتصبح ثرياً بين ليلة وضحاها">You're looking for a shortcut to become rich overnight</li>
+          <li data-ar="غير مستعد أو غير قادر على بذل أي جهد أو استثمار في بناء مشروعك">Unwilling or unable to put any kind of effort or invest into building your own business</li>
+          <li data-ar="لا تستطيع تخصيص وقت ثابت له كل أسبوع">You can't give it a consistent time every week</li>
         </ul>
       </div>
     </div>
@@ -257,10 +264,10 @@ const trustpilotReviews = [
         <article class="tp-card">
           <div class="tp-card-top">
             <span class="tp-name">{review.name}</span>
-            <span class="tp-date">{review.date}</span>
+            <span class="tp-date" data-ar={review.dateAr}>{review.date}</span>
           </div>
           <img src={STAR_BLOCKS[String(review.stars)]} alt={`Rated ${review.stars} out of 5 stars`} class="tp-stars-img" width="512" height="96" loading="lazy" />
-          <p class="tp-text">{review.text}</p>
+          <p class="tp-text" data-ar={review.textAr}>{review.text}</p>
         </article>
       ))}
     </div>
@@ -274,10 +281,10 @@ const trustpilotReviews = [
        is unchanged. -->
   <section class="final-cta">
     <div class="fit-cta">
-      <h3 class="fit-cta-title">Droparabia is ready to help you build &amp; successfully launch your own e-commerce store</h3>
-      <p class="fit-cta-note">The only thing missing is YOU to get started</p>
+      <h3 class="fit-cta-title" data-ar="دروبارابيا جاهزة لمساعدتك على بناء متجرك الإلكتروني وإطلاقه بنجاح">Droparabia is ready to help you build &amp; successfully launch your own e-commerce store</h3>
+      <p class="fit-cta-note" data-ar="الشيء الوحيد الناقص هو أنت لتبدأ">The only thing missing is YOU to get started</p>
       <button type="button" class="fit-cta-btn" id="fit-cta-btn">
-        Watch Free Training
+        <span data-ar="شاهد التدريب المجاني">Watch Free Training</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </button>
     </div>
@@ -294,15 +301,15 @@ const trustpilotReviews = [
       </div>
 
       <div class="footer-links">
-        <p class="footer-links-label">Legal</p>
+        <p class="footer-links-label" data-ar="قانوني">Legal</p>
         <div class="footer-compliance">
-          <a href="/privacy-policy" class="footer-compliance-link">Privacy Policy</a>
-          <a href="/terms" class="footer-compliance-link">Terms &amp; Conditions</a>
+          <a href="/privacy-policy" class="footer-compliance-link" data-ar="سياسة الخصوصية">Privacy Policy</a>
+          <a href="/terms" class="footer-compliance-link" data-ar="الشروط والأحكام">Terms &amp; Conditions</a>
         </div>
       </div>
 
       <div class="footer-links">
-        <p class="footer-links-label">Follow us</p>
+        <p class="footer-links-label" data-ar="تابعنا">Follow us</p>
         <div class="footer-socials">
           <a href="https://www.instagram.com/mjbusinessofficial?igsh=Mm5jdmFjMTljbm0x" target="_blank" rel="noopener" class="footer-social-link" aria-label="Instagram">
             <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d={siInstagram.path}/></svg>
@@ -317,7 +324,7 @@ const trustpilotReviews = [
       </div>
     </div>
     <div class="footer-bottom">
-      <p>© 2026 Droparabia. All rights reserved.</p>
+      <p data-ar="© 2026 دروبارابيا. جميع الحقوق محفوظة.">© 2026 Droparabia. All rights reserved.</p>
     </div>
   </footer>
 
@@ -327,18 +334,18 @@ const trustpilotReviews = [
       <button class="vsl-modal-close" id="vsl-modal-close" aria-label="Close">&times;</button>
       <div class="vsl-modal-head">
         <h3 class="vsl-modal-title" id="vsl-modal-title">
-          <span class="vsl-modal-title-sub">Subscribe to unlock this training for FREE</span>
+          <span class="vsl-modal-title-sub" data-ar="اشترك لفتح هذا التدريب مجاناً">Subscribe to unlock this training for FREE</span>
         </h3>
-        <p class="vsl-modal-warning">This Tutorial Might be taken down soon!</p>
+        <p class="vsl-modal-warning" data-ar="قد يُحذف هذا الفيديو التدريبي قريباً!">This Tutorial Might be taken down soon!</p>
       </div>
-      <div id="vsl-error-msg" class="brevo-alert brevo-alert--error" style="display:none">Could not subscribe. Please try again.</div>
-      <div id="vsl-success-msg" class="brevo-alert brevo-alert--success" style="display:none">Subscribed! Starting your video...</div>
+      <div id="vsl-error-msg" class="brevo-alert brevo-alert--error" style="display:none" data-ar="تعذر الاشتراك. يرجى المحاولة مرة أخرى.">Could not subscribe. Please try again.</div>
+      <div id="vsl-success-msg" class="brevo-alert brevo-alert--success" style="display:none" data-ar="تم الاشتراك! جارٍ تشغيل الفيديو...">Subscribed! Starting your video...</div>
       <form id="vsl-modal-form" class="vsl-modal-form" method="POST" action="/api/subscribe" data-type="subscription">
         <div class="field-line">
           <span class="field-icon">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           </span>
-          <input type="text" name="FIRSTNAME" placeholder="First and Last Name" required autocomplete="name" />
+          <input type="text" name="FIRSTNAME" placeholder="First and Last Name" data-ar-placeholder="الاسم الأول والأخير" required autocomplete="name" />
         </div>
         <div class="field-line">
           <span class="field-icon">
@@ -347,7 +354,7 @@ const trustpilotReviews = [
           <!-- type="email", not "text": as a plain text field Chrome's autofill treated
                this as a generic box and filled it with the surname, which Brevo then
                rejected as an invalid email. Also gives an email keyboard on mobile. -->
-          <input type="email" name="EMAIL" placeholder="Your Best Email" required autocomplete="email" inputmode="email" />
+          <input type="email" name="EMAIL" placeholder="Your Best Email" data-ar-placeholder="بريدك الإلكتروني" required autocomplete="email" inputmode="email" />
         </div>
         <div class="field-line">
           <span class="field-icon">
@@ -355,14 +362,16 @@ const trustpilotReviews = [
           </span>
           <PhoneCountrySelect inputId="vsl-modal-country" name="SMS__COUNTRY_CODE" variant="plain" />
           <span class="sms-divider">|</span>
-          <input type="tel" name="SMS" placeholder="WhatsApp Number" required autocomplete="tel" />
+          <input type="tel" name="SMS" placeholder="WhatsApp Number" data-ar-placeholder="رقم الواتساب" required autocomplete="tel" />
         </div>
-        <p id="vsl-modal-email-err" class="vsl-inline-err" style="display:none">Please enter a valid email address</p>
-        <!-- Offered on blur, never applied on its own; submitting is not blocked by it. -->
+        <p id="vsl-modal-email-err" class="vsl-inline-err" style="display:none" data-ar="يرجى إدخال بريد إلكتروني صحيح">Please enter a valid email address</p>
+        <!-- Offered on blur, never applied on its own; submitting is not blocked by it.
+             Not given a data-ar: the sentence wraps a child button, and a plain
+             data-ar/textContent swap would wipe that button out. Left English-only. -->
         <p id="vsl-modal-email-typo" class="vsl-inline-typo" style="display:none">Did you mean <button type="button" class="vsl-typo-btn" id="vsl-modal-email-typo-btn"></button>?</p>
-        <p id="vsl-modal-phone-err" class="vsl-inline-err" style="display:none">Please enter a valid phone number for the country you picked</p>
-        <button type="submit" class="vsl-inline-btn">Start Watching!</button>
-        <p class="vsl-inline-consent">By subscribing, you agree to receive future marketing messages and newsletters</p>
+        <p id="vsl-modal-phone-err" class="vsl-inline-err" style="display:none" data-ar="يرجى إدخال رقم هاتف صحيح للدولة التي اخترتها">Please enter a valid phone number for the country you picked</p>
+        <button type="submit" class="vsl-inline-btn" data-ar="ابدأ المشاهدة!">Start Watching!</button>
+        <p class="vsl-inline-consent" data-ar="بالاشتراك، أنت توافق على تلقي رسائل تسويقية ونشرات إخبارية مستقبلاً">By subscribing, you agree to receive future marketing messages and newsletters</p>
         <!-- Two honeypots. email_address_check is Brevo's own public field name, which a
              bot trained on Brevo forms may know to leave alone, so company_website sits
              beside it. Either one arriving filled is treated as a bot. -->
