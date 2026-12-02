@@ -6,19 +6,59 @@ import { getGoogleAccessToken } from '../../lib/google-auth';
 const SUBSCRIPTION_LABELS: Record<string, string> = {
   '12_months': '12 Months',
   '6_months': '6 Months',
+  'custom': 'Custom',
 };
 
 const OFFER_LABELS: Record<string, string> = {
   '12_months': '12M',
   '6_months': '6M',
+  'custom': 'Custom',
 };
+
+// A custom contract isn't one of the two standard terms, so its terms live in a document
+// instead: the registrar pastes its link and it reaches the customer in their welcome
+// email. Only this plan has one, and it is required for it — see the handler below.
+const PLANS_NEEDING_CONTRACT_LINK = new Set(['custom']);
+
+// Brevo template 71, "Onboarding Custom" — the custom-contract counterpart to the
+// "Onboarding 12M"/"Onboarding 6M" templates. It reads the link as {{ params.contractLink }},
+// and a template param only exists on a transactional send: there is nowhere to put one
+// on a contact, so a list automation cannot supply it. That is why this route sends the
+// email itself rather than leaving it to an automation on list 33.
+//
+// Which also means: do NOT add a send step for this template to any automation on list
+// 33, or the customer gets the same email twice.
+const CUSTOM_CONTRACT_TEMPLATE_ID = 71;
+
+// Sends the welcome email for a custom contract. Returns null on success, or a short
+// reason on failure — the caller reports that to the registrar, because for this plan
+// the email IS the delivery of the contract.
+async function sendCustomContractEmail(
+  apiKey: string, firstName: string, lastName: string, email: string, contractLink: string,
+): Promise<string | null> {
+  try {
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'api-key': apiKey },
+      body: JSON.stringify({
+        templateId: CUSTOM_CONTRACT_TEMPLATE_ID,
+        to: [{ email, name: `${firstName} ${lastName}`.trim() }],
+        params: { contractLink },
+      }),
+    });
+    if (res.status === 201 || res.status === 200 || res.status === 202) return null;
+    return `Brevo returned ${res.status}: ${(await res.text()).slice(0, 200)}`;
+  } catch (err) {
+    return String(err).slice(0, 200);
+  }
+}
 
 // The onboarded-leads log for /register. Its own spreadsheet and its own service
 // account (GOOGLE_SERVICE_ACCOUNT_JSON_NEW), separate from the other sheets on this
 // site — no fallback to the main service account, since this one is scoped to this
 // route only.
-const LEAD_HEADERS = ['First Name', 'Last Name', 'Email', 'Phone', 'Date', 'Offer'];
-const LEAD_LAST_COL = 'F';
+const LEAD_HEADERS = ['First Name', 'Last Name', 'Email', 'Phone', 'Date', 'Offer', 'Contract Link'];
+const LEAD_LAST_COL = 'G';
 
 type Tab = { title: string; sheetId: number };
 
@@ -44,7 +84,7 @@ async function resolveFirstTab(spreadsheetId: string, token: string): Promise<Ta
   return first ? { title: first.title, sheetId: first.sheetId } : null;
 }
 
-async function logLead(firstName: string, lastName: string, email: string, phone: string, subscriptionType: string): Promise<void> {
+async function logLead(firstName: string, lastName: string, email: string, phone: string, subscriptionType: string, contractLink: string): Promise<void> {
   const sheetId = import.meta.env.GOOGLE_SHEET_REGISTER;
   const creds = import.meta.env.GOOGLE_SERVICE_ACCOUNT_JSON_NEW;
   if (!sheetId || !creds) return;
@@ -62,7 +102,11 @@ async function logLead(firstName: string, lastName: string, email: string, phone
   );
   const existingRows = existing.ok ? ((await existing.json() as { values?: unknown[][] }).values ?? []) : [];
 
-  if (existingRows.length === 0) {
+  // Write the header on a fresh sheet, and also widen it on a sheet that predates the
+  // Contract Link column — otherwise the rows below would carry a value in column G
+  // under no heading at all.
+  const headerRow = existingRows[0] ?? [];
+  if (existingRows.length === 0 || headerRow.length < LEAD_HEADERS.length) {
     await fetch(
       `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/`
         + `${encodeURIComponent(`${quote(tab.title)}!A1:${LEAD_LAST_COL}1`)}?valueInputOption=RAW`,
@@ -70,7 +114,7 @@ async function logLead(firstName: string, lastName: string, email: string, phone
     );
   }
 
-  const row = [firstName, lastName, email, phone, new Date().toLocaleDateString('en-GB'), OFFER_LABELS[subscriptionType] ?? subscriptionType];
+  const row = [firstName, lastName, email, phone, new Date().toLocaleDateString('en-GB'), OFFER_LABELS[subscriptionType] ?? subscriptionType, contractLink];
   await fetch(
     `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${range}:append`
       + '?valueInputOption=RAW&insertDataOption=INSERT_ROWS',
@@ -84,6 +128,7 @@ async function logLead(firstName: string, lastName: string, email: string, phone
 const LIST_IDS: Record<string, number> = {
   '6_months': 26,
   '12_months': 27,
+  'custom': 33,
 };
 
 function getListId(subscriptionType: string): number | null {
@@ -105,12 +150,31 @@ export const POST: APIRoute = async ({ request }) => {
     const email = typeof body.email === 'string' ? body.email.trim() : '';
     const phone = typeof body.phone === 'string' ? body.phone.trim() : '';
     const subscriptionType = typeof body.subscriptionType === 'string' ? body.subscriptionType.trim() : '';
+    const contractLinkRaw = typeof body.contractLink === 'string' ? body.contractLink.trim() : '';
 
     if (!firstName || !lastName || !email || !phone || !subscriptionType) {
       return json({ success: false, error: 'Missing required fields' }, 400);
     }
     if (!SUBSCRIPTION_LABELS[subscriptionType]) {
       return json({ success: false, error: 'Invalid subscription type' }, 400);
+    }
+
+    // The link is only meaningful for the plans that have one, and is dropped rather
+    // than stored for the others — a 6M registration carrying a contract link is a
+    // stale field from the form, not an instruction.
+    const needsContract = PLANS_NEEDING_CONTRACT_LINK.has(subscriptionType);
+    const contractLink = needsContract ? contractLinkRaw : '';
+    if (needsContract) {
+      // Checked here as well as in the browser: this is what goes into an email that
+      // reaches a paying customer, so a bad value must not get as far as Brevo.
+      let ok = false;
+      try {
+        const u = new URL(contractLink);
+        ok = u.protocol === 'http:' || u.protocol === 'https:';
+      } catch { /* not a URL at all */ }
+      if (!ok) {
+        return json({ success: false, error: 'A custom contract needs a valid https link to the contract' }, 400);
+      }
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return json({ success: false, error: 'Invalid email address' }, 400);
@@ -178,13 +242,34 @@ export const POST: APIRoute = async ({ request }) => {
       return json({ success: false, error: errBody }, res.status);
     }
 
+    // The contact now exists and is on its list, so for 6M/12M the automation on that
+    // list takes it from here. A custom contract's email carries the contract link as a
+    // template param, which only a transactional send can supply, so it goes out here.
+    const emailError = needsContract
+      ? await sendCustomContractEmail(apiKey, firstName, lastName, email, contractLink)
+      : null;
+
     // Best-effort lead log — Brevo is the system of record for the subscription
     // itself, so a Sheets hiccup here must not turn a successful registration into
-    // an error response.
+    // an error response. Logged even when the email failed: the customer is registered
+    // either way, and the row is the only record of which contract they were sent.
     try {
-      await logLead(firstName, lastName, email, phone, subscriptionType);
+      await logLead(firstName, lastName, email, phone, subscriptionType, contractLink);
     } catch (err) {
       console.error('register-subscribe: failed to log lead to sheet', err);
+    }
+
+    // Registered, but the one thing this plan exists to deliver didn't arrive. Say so
+    // rather than showing the success page: for a custom contract a silent email
+    // failure means the customer never receives their contract at all. Re-submitting
+    // is safe — updateEnabled makes the contact call idempotent — so retrying simply
+    // sends the email again.
+    if (emailError) {
+      console.error('register-subscribe: custom contract email failed', emailError);
+      return json({
+        success: false,
+        error: 'Customer registered, but the contract email failed to send. Submit again to retry it — re-registering the same customer is safe.',
+      }, 502);
     }
 
     return json({ success: true }, 200);

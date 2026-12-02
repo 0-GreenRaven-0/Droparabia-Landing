@@ -66,7 +66,20 @@ const description = 'Register a customer for their Droparabia subscription.';
                 <input type="radio" name="subscriptionType" value="6_months" />
                 <span class="plan-option-label">6 Months</span>
               </label>
+              <label class="plan-option">
+                <input type="radio" name="subscriptionType" value="custom" />
+                <span class="plan-option-label">Custom</span>
+              </label>
             </div>
+          </div>
+
+          <!-- Only for a custom contract: the link is sent to Brevo as the contractLink
+               template param, which the "Onboarding Custom" welcome email reads. -->
+          <div class="field" id="contract-field" hidden>
+            <label for="contract-link">Link to the contract</label>
+            <input type="url" id="contract-link" name="contractLink" placeholder="https://drive.google.com/…" autocomplete="off" inputmode="url" />
+            <p class="field-hint">Paste the Drive link to this customer's contract. It is sent to them in their registration email.</p>
+            <p class="field-err" id="contract-err">Please paste a full link, starting with https://</p>
           </div>
 
           <p class="form-error" id="form-error">Something went wrong. Please check the details and try again.</p>
@@ -84,6 +97,32 @@ const description = 'Register a customer for their Droparabia subscription.';
       const successEl = document.getElementById('form-success') as HTMLElement;
 
       const phoneErrEl = document.getElementById('phone-err') as HTMLElement;
+      const contractField = document.getElementById('contract-field') as HTMLElement;
+      const contractErrEl = document.getElementById('contract-err') as HTMLElement;
+      const contractInput = document.getElementById('contract-link') as HTMLInputElement;
+
+      // Show the contract link field only while "Custom" is the chosen plan, and clear
+      // it on the way out so switching back to 6M/12M cannot leave a stale link behind
+      // to be submitted with a plan that has no use for one.
+      form.querySelectorAll<HTMLInputElement>('input[name="subscriptionType"]').forEach((radio) => {
+        radio.addEventListener('change', () => {
+          const isCustom = radio.value === 'custom' && radio.checked;
+          contractField.hidden = !isCustom;
+          contractErrEl.style.display = 'none';
+          if (!isCustom) contractInput.value = '';
+        });
+      });
+
+      // A link we can actually put in an email: absolute, and http(s) rather than a
+      // file:// path or a bare "drive.google.com/..." that would break in the template.
+      function isValidHttpUrl(raw: string): boolean {
+        try {
+          const u = new URL(raw);
+          return u.protocol === 'http:' || u.protocol === 'https:';
+        } catch {
+          return false;
+        }
+      }
 
       // Same convention as the main site's forms: strips a leading trunk zero or a
       // re-typed country code off whatever they typed, so "0 70 123 456" and
@@ -108,6 +147,7 @@ const description = 'Register a customer for their Droparabia subscription.';
         errorEl.style.display = 'none';
         successEl.style.display = 'none';
         phoneErrEl.style.display = 'none';
+        contractErrEl.style.display = 'none';
 
         const firstName = (document.getElementById('first-name') as HTMLInputElement).value.trim();
         const lastName = (document.getElementById('last-name') as HTMLInputElement).value.trim();
@@ -115,10 +155,19 @@ const description = 'Register a customer for their Droparabia subscription.';
         const phoneRaw = (document.getElementById('phone') as HTMLInputElement).value.trim();
         const dial = (form.querySelector('[name="SMS__COUNTRY_CODE"]') as HTMLInputElement)?.value || '961';
         const subscriptionType = (form.querySelector('input[name="subscriptionType"]:checked') as HTMLInputElement)?.value;
+        const contractLink = (document.getElementById('contract-link') as HTMLInputElement).value.trim();
 
         if (!firstName || !lastName || !email || !phoneRaw || !subscriptionType) {
           errorEl.textContent = 'Please fill in every field.';
           errorEl.style.display = 'block';
+          return;
+        }
+
+        // A custom contract is defined by its link — without one the customer would get
+        // a registration email with an empty contract button, so it is required here
+        // rather than left to fail silently later.
+        if (subscriptionType === 'custom' && !isValidHttpUrl(contractLink)) {
+          contractErrEl.style.display = 'block';
           return;
         }
 
@@ -137,7 +186,7 @@ const description = 'Register a customer for their Droparabia subscription.';
           const res = await fetch('/api/register-subscribe', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ firstName, lastName, email, phone, subscriptionType }),
+            body: JSON.stringify({ firstName, lastName, email, phone, subscriptionType, contractLink }),
           });
           const data = await res.json();
 
@@ -147,7 +196,14 @@ const description = 'Register a customer for their Droparabia subscription.';
             window.location.href = '/register/success';
             return;
           } else {
-            errorEl.textContent = 'Something went wrong. Please check your details and try again.';
+            // This page is staff-only, so a specific message is more use than a generic
+            // one — particularly "registered, but the contract email failed to send",
+            // which nobody could guess at from "something went wrong". Anything long or
+            // unset is a raw upstream body, and falls back to the generic wording.
+            const msg = typeof data.error === 'string' && data.error.length > 0 && data.error.length <= 200
+              ? data.error
+              : 'Something went wrong. Please check your details and try again.';
+            errorEl.textContent = msg;
             errorEl.style.display = 'block';
           }
         } catch {
@@ -334,6 +390,18 @@ const description = 'Register a customer for their Droparabia subscription.';
         color: var(--red);
       }
 
+      .field-hint {
+        font-size: 0.78rem;
+        color: var(--gray-600);
+      }
+
+      /* The contract field is toggled with the `hidden` attribute. .field sets
+         display:flex, which would otherwise win over the browser's display:none for
+         [hidden] and leave the field permanently on screen. */
+      .field[hidden] {
+        display: none;
+      }
+
       .field {
         display: flex;
         flex-direction: column;
@@ -370,11 +438,14 @@ const description = 'Register a customer for their Droparabia subscription.';
 
       .plan-options {
         display: flex;
+        flex-wrap: wrap;
         gap: 10px;
       }
 
+      /* Three options rather than two, so on a narrow screen they wrap instead of
+         squeezing the labels down to one character per line. */
       .plan-option {
-        flex: 1;
+        flex: 1 1 8rem;
         display: flex;
         align-items: center;
         justify-content: center;
