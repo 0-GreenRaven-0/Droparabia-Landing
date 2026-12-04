@@ -34,6 +34,9 @@
      page's DM Sans stays DM Sans. Weights are never touched by any of this. */
   html[dir="rtl"] [style*="IBrand"],
   html[dir="rtl"] .hero-brand-name,
+  /* Named outright: this one used to be an inline font-family:'IBrand', which the
+     attribute selector above matched. It is a class now, so it needs its own entry. */
+  html[dir="rtl"] .survey-brand-name,
   html[dir="rtl"] .headline,
   html[dir="rtl"] .headline-word,
   html[dir="rtl"] .section-heading,
@@ -98,6 +101,20 @@
     letter-spacing: 0.02em;
   }
   .lang-toggle-sep { opacity: 0.5; margin: 0 4px; }
+
+  /* The button is fixed, so it floats over whatever each page puts at the top. On a
+     narrow screen there is no room for it beside a centred brand lockup, and it was
+     landing on top of the "Droparabia" wordmark. Smaller here buys back most of that
+     width; the pages that still come close also reserve room for it. */
+  @media (max-width: 640px) {
+    .lang-toggle {
+      top: 10px;
+      right: 10px;
+      padding: 5px 11px;
+      font-size: 0.78rem;
+    }
+    .lang-toggle-sep { margin: 0 3px; }
+  }
 </style>
 
 <script is:inline>

@@ -1480,7 +1480,10 @@ const trustpilotReviews = [
        collapsed is only ever the space they will occupy. */
     /* The bottom gap can't go below the video's glow: .hero clips its overflow, so a
        shorter padding than the shadow's reach (16px down, 40px blur) shears it off. */
-    .hero { padding: 18px 0 26px; }
+    /* Top padding clears the fixed language toggle (10px from the top, ~28px tall).
+       At 18px the centred brand lockup sat level with it and the wordmark ran
+       underneath the button on narrow screens. */
+    .hero { padding: 52px 0 26px; }
     .vsl-stage { margin-bottom: 24px; padding: 34px 0; }
     .proof-section { padding-top: 18px; }
     .carousel-container { margin-top: 16px; }

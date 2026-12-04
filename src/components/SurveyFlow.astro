@@ -68,9 +68,24 @@ const {
   .survey-phone { display: flex; align-items: stretch; }
   .survey-field-err { color: #DC2626; font-size: 0.8rem; margin-top: 0.3rem; display: none; }
 
+  /* Was three inline styles on the markup. In CSS instead so the mobile sizes below can
+     actually win — an inline style beats any ordinary stylesheet rule, so the lockup
+     stayed 72px/3rem at every width and ran off the side of a narrow screen. */
+  .survey-brand { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 0.75rem; }
+  .survey-brand-logo { height: 72px; }
+  .survey-brand-name { font-family: 'IBrand', sans-serif; font-size: 3rem; font-weight: 400; color: #0f172a; }
+
   @media (max-width: 768px) {
     .survey-wrap { padding: 1rem 1.25rem; justify-content: flex-start; }
     .survey-card { background: transparent; box-shadow: none; border-radius: 0; padding: 1.25rem 0; max-width: 100%; }
+  }
+
+  @media (max-width: 640px) {
+    /* Clears the fixed language toggle, which sits 10px from the top and is ~28px tall
+       — without this the centred lockup rendered underneath it. */
+    .survey-wrap { padding-top: 3.25rem; }
+    .survey-brand-logo { height: 46px; }
+    .survey-brand-name { font-size: 1.85rem; }
   }
 </style>
 
@@ -92,9 +107,9 @@ const {
 
     {!embedded && (
       <div style="text-align:center; margin-bottom:1.25rem;">
-        <div class="survey-brand" style="display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:0.75rem;">
-          <img src="/Droparabia.png" alt="Droparabia" style="height:72px;" />
-          <span style="font-family:'IBrand', sans-serif; font-size:3rem; font-weight:400; color:#0f172a;">Droparabia</span>
+        <div class="survey-brand">
+          <img src="/Droparabia.png" alt="Droparabia" class="survey-brand-logo" />
+          <span class="survey-brand-name">Droparabia</span>
         </div>
       </div>
     )}
