@@ -1,0 +1,780 @@
+---
+// Christmas gift page: a 30%-off voucher on Droparabia software access, sent to warm
+// leads and existing contacts. Deliberately NOT gated behind the survey/qualified
+// token the way /choose-schedule is — the recipient was handed this link on purpose,
+// so the CTA opens Calendly directly. The booking is still logged to the Booked sheet
+// through the same /api/subscribe route the rest of the funnel uses, so a call booked
+// from here does not vanish from reporting.
+import Layout from '../layouts/Layout.astro';
+import HexBackground from '../components/HexBackground.astro';
+import LangToggle from '../components/LangToggle.astro';
+
+// Beirut is UTC+2 in December. Kept in one place so the card copy, the countdown and
+// the deadline can never drift apart.
+const GIFT_DEADLINE = '2026-12-31T23:59:59+02:00';
+const CALENDLY_URL = 'https://calendly.com/d/d322-m9m-zbg/vsl-landing-page-1-on-1-strategy-call';
+// Printed on the card and passed to Calendly, so the person taking the call can see the
+// voucher the booking came from without having to be told.
+const GIFT_CODE = 'XMAS30';
+---
+
+<Layout
+  title="Your Christmas Gift — 30% Off | Droparabia"
+  description="Your Christmas gift from Droparabia: 30% off full access to the software, the AI product research tools, sourcing and fulfillment. Book a call before 31 December to lock it in."
+>
+  <Fragment slot="head">
+    <!-- Not indexable: this is a voucher handed to named people, not a public offer. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" type="image/png" href="/Droparabia.png" />
+    <script is:inline src="https://assets.calendly.com/assets/external/widget.js"></script>
+    <link rel="stylesheet" href="https://assets.calendly.com/assets/external/widget.css" />
+  </Fragment>
+
+  <LangToggle />
+
+  <main class="gift">
+    <!-- Same off-the-page-edge hex cluster the homepage hero opens with. -->
+    <div class="gift-hex-tl">
+      <HexBackground id="gift-hex-tl" cutCorner={false} wholeOnly scale={0.55} roundFarCorner farCornerRadius={0.85} />
+    </div>
+
+    <div class="gift-wrap">
+
+      <a href="/" class="hero-brand" aria-label="Droparabia">
+        <img src="/Droparabia.png" alt="" class="hero-brand-logo" width="110" height="110" />
+        <span class="hero-brand-name">Droparabia</span>
+      </a>
+
+      <h1 class="gift-headline">
+        <!-- One span per word so the black-to-blue gradient is clipped to each word's own
+             height, exactly as on the homepage headline. Across the whole block it would
+             stretch over both lines and paint line one black, line two blue. -->
+        <span class="gift-headline-word">Your</span>
+        <span class="gift-headline-word">Christmas</span>
+        <span class="gift-headline-word">gift</span>
+      </h1>
+      <!-- data-ar sits on an inner span, never on an element with element children: the
+           toggle swaps textContent, which would delete the tree and the CTA's arrow. -->
+      <p class="gift-sub"><span data-ar="متجرك. هديتنا.">Your store. Our gift.</span> <span class="gift-tree">🎄</span></p>
+
+      <!-- ═══════════ THE VOUCHER ═══════════ -->
+      <div class="gift-stage">
+        <div class="gift-card">
+          <div class="gift-ribbon-v"></div>
+          <div class="gift-ribbon-h"></div>
+          <svg class="gift-bow" viewBox="0 0 100 70" aria-hidden="true">
+            <path d="M50 35 C30 5, 2 10, 8 30 C12 45, 35 42, 50 35Z" fill="#e0142f" />
+            <path d="M50 35 C70 5, 98 10, 92 30 C88 45, 65 42, 50 35Z" fill="#e0142f" />
+            <path d="M50 35 C35 50, 30 62, 22 68 L32 68 C40 58, 46 48, 50 35Z" fill="#b30d24" />
+            <path d="M50 35 C65 50, 70 62, 78 68 L68 68 C60 58, 54 48, 50 35Z" fill="#b30d24" />
+            <circle cx="50" cy="35" r="8" fill="#ff3b4f" />
+          </svg>
+
+          <div class="gift-card-brand">
+            <img src="/Droparabia.png" alt="" class="gift-card-logo" width="22" height="22" />
+            <span>Droparabia</span>
+          </div>
+
+          <div class="gift-big">30%<small>OFF</small></div>
+
+          <div class="gift-tag" data-ar="اشتراك برنامج دروبارابيا">Software Access</div>
+          <div class="gift-exp" data-ar="صالحة حتى 31 كانون الأول 2026">Valid until 31 December 2026</div>
+          <!-- Gives the recipient and whoever takes the call the same thing to quote, so
+               the discount is verifiable on the phone instead of taken on trust. -->
+          <div class="gift-code">{GIFT_CODE}</div>
+        </div>
+      </div>
+
+      <!-- ═══════════ COUNTDOWN ═══════════ -->
+      <div id="gift-timer">
+        <p class="gift-count-label" data-ar="تنتهي هديتك بعد">Your gift expires in</p>
+        <div class="gift-countdown">
+          <div class="gift-count-cell"><b class="gift-count-num" id="gift-d">00</b><span data-ar="يوم">Days</span></div>
+          <div class="gift-count-cell"><b class="gift-count-num" id="gift-h">00</b><span data-ar="ساعة">Hours</span></div>
+          <div class="gift-count-cell"><b class="gift-count-num" id="gift-m">00</b><span data-ar="دقيقة">Mins</span></div>
+          <div class="gift-count-cell"><b class="gift-count-num" id="gift-s">00</b><span data-ar="ثانية">Secs</span></div>
+        </div>
+      </div>
+
+      <!-- Replaces the countdown the moment it runs out, rather than leaving four zeroed
+           boxes under a "your gift expires in" label. The CTA stays live underneath: a
+           late arrival should still reach the team, just without the 30% promised to
+           them on a card that has lapsed. -->
+      <p class="gift-expired" id="gift-expired" hidden data-ar="انتهت صلاحية هذه الهدية. لا يزال بإمكانك حجز مكالمة — سيخبرك فريقنا بالعروض المتاحة حالياً.">This gift has expired. You can still book a call — our team will tell you what's running now.</p>
+
+      <!-- ═══════════ CTA ═══════════ -->
+      <button type="button" class="gift-cta" id="gift-cta">
+        <span data-ar="احجز مكالمة واحصل على خصم 30%" id="gift-cta-label">Book a call to claim 30% off</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      </button>
+      <p class="gift-cta-note" id="gift-cta-note" data-ar="احجز مكالمة مع فريقنا ويُثبَّت خصم 30% لك.">Book a call with our team and your 30% is locked in.</p>
+
+      <!-- ═══════════ WHAT IT UNLOCKS ═══════════ -->
+      <section class="gift-access">
+        <h2 class="gift-access-heading" data-ar="هديتك تفتح لك الوصول الكامل إلى">Your gift unlocks full access to</h2>
+        <ul class="gift-access-list">
+          <li>
+            <span class="gift-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" /></svg></span>
+            <span data-ar="برنامج دروبارابيا لإدارة متجرك الإلكتروني، دون شراء أي مخزون مسبقاً">The Droparabia software to run your online store, with no stock upfront</span>
+          </li>
+          <li>
+            <span class="gift-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" /></svg></span>
+            <span data-ar="أدوات ذكاء اصطناعي تجد لك المنتجات الأكثر طلباً">AI tools that find in-demand products for you</span>
+          </li>
+          <li>
+            <span class="gift-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" /></svg></span>
+            <span data-ar="التوريد والتجهيز والتوصيل حتى باب عميلك">Sourcing, fulfillment and delivery to your customer's door</span>
+          </li>
+          <li>
+            <span class="gift-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" /></svg></span>
+            <span data-ar="مجد GPT وفريق دعم للإجابة على كل سؤال">Majd GPT and a support team for every question</span>
+          </li>
+        </ul>
+      </section>
+
+      <p class="gift-disclaimer" data-ar='تقدم دروبارابيا أدوات وإرشادات لبناء وإدارة مشروع تجارة إلكترونية، وليست وسيلة "للربح السريع"'>Droparabia provides tools and guidance for building and running an e-commerce business and not a "get-rich-quick" scheme. Individual results vary.</p>
+
+      <footer class="gift-footer">
+        <a href="/" class="gift-footer-brand">
+          <img src="/Droparabia.png" alt="" class="gift-footer-logo" width="34" height="34" />
+          <span class="footer-logo-name">Droparabia</span>
+        </a>
+        <div class="gift-footer-links">
+          <a href="/privacy-policy" data-ar="سياسة الخصوصية">Privacy Policy</a>
+          <a href="/terms" data-ar="الشروط والأحكام">Terms &amp; Conditions</a>
+        </div>
+      </footer>
+
+    </div>
+  </main>
+
+  <script is:inline define:vars={{ GIFT_DEADLINE, CALENDLY_URL, GIFT_CODE }}>
+    // ── Countdown ───────────────────────────────────────────────────────────────
+    (function () {
+      var end = new Date(GIFT_DEADLINE).getTime();
+      var cells = {
+        d: document.getElementById('gift-d'),
+        h: document.getElementById('gift-h'),
+        m: document.getElementById('gift-m'),
+        s: document.getElementById('gift-s'),
+      };
+      var timer = document.getElementById('gift-timer');
+      var expiredMsg = document.getElementById('gift-expired');
+      var ctaLabel = document.getElementById('gift-cta-label');
+      var ctaNote = document.getElementById('gift-cta-note');
+      var timerId = null;
+
+      function pad(n) { return String(n).padStart(2, '0'); }
+
+      function expire() {
+        if (timerId) { clearInterval(timerId); timerId = null; }
+        if (timer) timer.hidden = true;
+        if (expiredMsg) expiredMsg.hidden = false;
+        // The button keeps working, but it stops promising a discount that has lapsed.
+        // data-en is rewritten alongside data-ar so a later toggle back to English does
+        // not restore the stale "claim 30% off" wording the toggle captured on load.
+        if (ctaLabel) {
+          ctaLabel.setAttribute('data-en', 'Book a call with our team');
+          ctaLabel.setAttribute('data-ar', 'احجز مكالمة مع فريقنا');
+        }
+        if (ctaNote) {
+          ctaNote.setAttribute('data-en', "We'll go through what's available to you right now.");
+          ctaNote.setAttribute('data-ar', 'سنطّلع معك على ما هو متاح لك حالياً.');
+        }
+        // Re-runs the swap so whichever language is showing picks up the new copy.
+        try {
+          if (window.daApplyLang) {
+            window.daApplyLang(document.documentElement.getAttribute('lang') === 'ar' ? 'ar' : 'en');
+          }
+        } catch (_) {}
+      }
+
+      function tick() {
+        var t = end - Date.now();
+        if (t <= 0) { expire(); return; }
+        var d = Math.floor(t / 864e5); t %= 864e5;
+        var h = Math.floor(t / 36e5);  t %= 36e5;
+        var m = Math.floor(t / 6e4);   t %= 6e4;
+        var s = Math.floor(t / 1e3);
+        cells.d.textContent = pad(d);
+        cells.h.textContent = pad(h);
+        cells.m.textContent = pad(m);
+        cells.s.textContent = pad(s);
+      }
+
+      // LangToggle captures each element's English text on DOMContentLoaded. Expiring
+      // before then would have its fresh data-en read back as the original wording, so
+      // the first paint is deferred past that point when the gift has already lapsed.
+      function start() { tick(); if (end - Date.now() > 0) timerId = setInterval(tick, 1000); }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+      else start();
+    })();
+
+    // ── CTA → Calendly popup ────────────────────────────────────────────────────
+    (function () {
+      var btn = document.getElementById('gift-cta');
+      if (!btn) return;
+
+      // Whatever tags brought them here are handed to Calendly too, so the booking in
+      // Calendly's own reporting carries the same campaign ids as the sheet row. daUtm
+      // (from UtmCapture) survives a tab close via localStorage; the bare query string
+      // would not.
+      function bookingUrl() {
+        var url = CALENDLY_URL;
+        var qs = [];
+        ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach(function (k) {
+          var v = window.daUtm ? window.daUtm(k) : '';
+          if (v) qs.push(k + '=' + encodeURIComponent(v));
+        });
+        // Marks the booking as coming from the gift voucher even when the link was
+        // shared with no tags on it at all.
+        if (!qs.some(function (p) { return p.indexOf('utm_content=') === 0; })) {
+          qs.push('utm_content=' + encodeURIComponent('christmas-gift-30'));
+        }
+        // utm_term is deliberately left alone: it is the ad Hook column in the sheets,
+        // so stamping the voucher code into it would overwrite real campaign data on
+        // anyone who reached this page from an ad. The code travels in `entry` instead.
+        return qs.length ? url + (url.indexOf('?') === -1 ? '?' : '&') + qs.join('&') : url;
+      }
+
+      btn.addEventListener('click', function () {
+        try { if (window.fbq) window.fbq('track', 'Schedule'); } catch (_) {}
+        try { window.dataLayer.push({ event: 'gift_cta_click' }); } catch (_) {}
+        if (window.Calendly && window.Calendly.initPopupWidget) {
+          window.Calendly.initPopupWidget({ url: bookingUrl() });
+        } else {
+          // Widget script blocked or still loading — never leave the CTA dead.
+          window.location.href = bookingUrl();
+        }
+      });
+
+      // ── Log the booking ───────────────────────────────────────────────────────
+      // Calendly posts the invitee's own name and email in the event payload, so a call
+      // booked straight off this page lands in the Booked sheet like any other instead
+      // of existing only inside Calendly.
+      window.addEventListener('message', function (e) {
+        if (!(e.data && e.data.event === 'calendly.event_scheduled')) return;
+        var invitee = (e.data.payload && e.data.payload.invitee) || {};
+        if (!invitee.email) return;
+
+        var utms = {};
+        ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach(function (k) {
+          var v = window.daUtm ? window.daUtm(k) : '';
+          if (v) utms[k] = v;
+        });
+
+        var payload = {
+          name: invitee.name || '',
+          email: invitee.email,
+          phone: '',
+          list: 'booked',
+          entry: 'christmas-gift:' + GIFT_CODE,
+          referrer: '',
+          fbc: (window.daAdClick ? window.daAdClick().fbc : ''),
+          fbp: (window.daAdClick ? window.daAdClick().fbp : ''),
+        };
+        Object.keys(utms).forEach(function (k) { payload[k] = utms[k]; });
+
+        try {
+          fetch('/api/subscribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            keepalive: true,
+          });
+        } catch (_) {}
+      });
+    })();
+  </script>
+</Layout>
+
+<style>
+  /* Page-local palette aliases, same values the homepage uses, so this page reads as
+     part of the same site rather than a one-off. */
+  .gift {
+    --da-primary: #001eff;
+    --da-blue: #2745ff;
+    --da-blue-deep: #001a80;
+    --da-navy: #000c66;
+    --da-cyan: #06a2d1;
+    --da-bg: #fcfcfc;
+    --da-line: #dcdbd9;
+    --da-ink: #0b1230;
+    --da-ink-soft: #4a5170;
+    --da-ink-mute: #7b8098;
+
+    position: relative;
+    min-height: 100vh;
+    background: var(--da-bg);
+    padding: 44px 0 0;
+    overflow: hidden;
+    text-align: center;
+  }
+
+  /* Pushed past the page's own edge so the cluster reads as continuing in from outside
+     the viewport; .gift clips it at the true edge. */
+  .gift-hex-tl {
+    position: absolute;
+    top: clamp(-90px, -8vw, -60px);
+    left: clamp(-90px, -8vw, -60px);
+    width: clamp(280px, 32vw, 440px);
+    height: clamp(220px, 25vw, 340px);
+    pointer-events: none;
+  }
+
+  .gift-wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 620px;
+    margin: 0 auto;
+    padding: 0 20px 56px;
+  }
+
+  /* ── Brand lockup ─────────────────────────────────────────────────────────── */
+  .hero-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: clamp(10px, 1.6vw, 18px);
+    text-decoration: none;
+    margin-bottom: clamp(18px, 3vw, 30px);
+  }
+
+  .hero-brand-logo {
+    width: clamp(44px, 6vw, 64px);
+    height: auto;
+    object-fit: contain;
+  }
+
+  .hero-brand-name {
+    font-family: var(--font-brand);
+    font-size: clamp(1.6rem, 4.4vw, 2.5rem);
+    line-height: 1;
+    color: #000;
+    letter-spacing: 0.01em;
+  }
+
+  /* ── Headline ─────────────────────────────────────────────────────────────── */
+  .gift-headline {
+    font-family: var(--font-brand);
+    /* IBrand ships at normal weight only — anything heavier would be synthesised. */
+    font-weight: 400;
+    font-size: clamp(2.3rem, 9vw, 3.6rem);
+    line-height: 1.05;
+    letter-spacing: 0.01em;
+    margin-bottom: 8px;
+  }
+
+  .gift-headline-word {
+    display: inline-block;
+    background: linear-gradient(180deg, #000 0%, var(--da-primary) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+
+  .gift-sub {
+    font-size: clamp(1rem, 2.6vw, 1.15rem);
+    color: var(--da-ink-soft);
+    margin-bottom: clamp(24px, 4vw, 34px);
+  }
+
+  /* Emoji must not be swallowed by the gradient-text trick or the RTL font swap. */
+  .gift-tree {
+    -webkit-text-fill-color: initial;
+    font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+  }
+
+  /* ── The voucher card ─────────────────────────────────────────────────────── */
+  .gift-stage {
+    perspective: 1200px;
+    max-width: 340px;
+    margin: 0 auto clamp(30px, 5vw, 42px);
+  }
+
+  .gift-card {
+    position: relative;
+    aspect-ratio: 1.6 / 1;
+    border-radius: 22px;
+    /* Brand blue into brand navy, with a soft sheen across the top-left. */
+    background:
+      linear-gradient(125deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 38%),
+      linear-gradient(135deg, var(--da-blue) 0%, var(--da-primary) 48%, var(--da-navy) 100%);
+    box-shadow:
+      0 30px 60px -18px rgba(0, 30, 255, 0.55),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+    transform: rotateX(8deg) rotateZ(-5deg);
+    animation: gift-float 5s ease-in-out infinite;
+    overflow: hidden;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* The brand hex motif, same tiling the site's backgrounds use, as a watermark. */
+  .gift-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0.14;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='52' viewBox='0 0 60 52'%3E%3Cpolygon points='15,1 45,1 59,26 45,51 15,51 1,26' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E");
+    background-size: 60px 52px;
+  }
+
+  .gift-card::after {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -60%;
+    width: 40%;
+    height: 200%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+    transform: rotate(25deg);
+    animation: gift-shine 4.5s ease-in-out infinite;
+  }
+
+  @keyframes gift-float {
+    0%, 100% { transform: rotateX(8deg) rotateZ(-5deg) translateY(0); }
+    50%      { transform: rotateX(8deg) rotateZ(-5deg) translateY(-10px); }
+  }
+
+  @keyframes gift-shine {
+    0%        { left: -60%; }
+    60%, 100% { left: 130%; }
+  }
+
+  .gift-ribbon-v {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 22%;
+    width: 16px;
+    background: linear-gradient(90deg, #c8102e, #ff3b4f, #c8102e);
+    z-index: 1;
+  }
+
+  .gift-ribbon-h {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 20%;
+    height: 16px;
+    background: linear-gradient(180deg, #c8102e, #ff3b4f, #c8102e);
+    z-index: 1;
+  }
+
+  .gift-bow {
+    position: absolute;
+    left: calc(22% - 34px);
+    top: calc(20% - 30px);
+    width: 84px;
+    z-index: 3;
+    filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.3));
+  }
+
+  .gift-card-brand {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--font-brand);
+    font-size: 1rem;
+    line-height: 1;
+    opacity: 0.96;
+    margin-bottom: 4px;
+  }
+
+  /* The logo is navy-on-transparent, so it needs knocking out to white on the card. */
+  .gift-card-logo {
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+    filter: brightness(0) invert(1);
+  }
+
+  .gift-big {
+    position: relative;
+    z-index: 2;
+    font-family: var(--font-brand);
+    font-weight: 400;
+    font-size: clamp(54px, 15vw, 72px);
+    line-height: 1;
+    letter-spacing: -0.01em;
+    text-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+  }
+
+  .gift-big small {
+    font-size: 0.4em;
+    letter-spacing: 0.04em;
+    margin-left: 5px;
+  }
+
+  .gift-tag {
+    position: relative;
+    z-index: 2;
+    margin-top: 10px;
+    background: #fff;
+    color: var(--da-navy);
+    font-family: var(--font-brand);
+    font-size: 0.82rem;
+    line-height: 1;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 8px 15px;
+    border-radius: 8px;
+  }
+
+  .gift-exp {
+    position: relative;
+    z-index: 2;
+    margin-top: 10px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+
+  /* Sits along the card's bottom edge, reading as stamped on rather than typeset —
+     monospace so the characters are unambiguous when someone reads it out loud. */
+  .gift-code {
+    position: absolute;
+    z-index: 2;
+    bottom: 10px;
+    right: 14px;
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: rgba(255, 255, 255, 0.72);
+  }
+
+  /* ── Countdown ────────────────────────────────────────────────────────────── */
+  .gift-count-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--da-ink-mute);
+    margin-bottom: 10px;
+  }
+
+  .gift-countdown {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 22px;
+  }
+
+  .gift-count-cell {
+    min-width: 66px;
+    padding: 10px 6px;
+    background: #fff;
+    border: 1px solid var(--da-line);
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07), 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .gift-count-num {
+    display: block;
+    font-family: var(--font-brand);
+    font-weight: 400;
+    font-size: 1.5rem;
+    line-height: 1.1;
+    color: var(--da-primary);
+    /* Tabular so the seconds digit does not shift the box every tick. */
+    font-variant-numeric: tabular-nums;
+  }
+
+  .gift-count-cell span {
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--da-ink-mute);
+  }
+
+  /* Same red as the compliance lines: this is bad news for the reader, and the page
+     should not dress it up as part of the offer. */
+  .gift-expired {
+    max-width: 420px;
+    margin: 0 auto 20px;
+    padding: 12px 16px;
+    border: 1px solid #fecaca;
+    border-radius: 12px;
+    background: #fef2f2;
+    font-size: 0.88rem;
+    line-height: 1.45;
+    font-weight: 600;
+    color: #dc2626;
+  }
+
+  /* ── CTA ──────────────────────────────────────────────────────────────────── */
+  .gift-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    max-width: 420px;
+    padding: 16px 28px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--da-blue) 0%, var(--da-primary) 100%);
+    color: #fff;
+    font: inherit;
+    font-size: 1.05rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1), 0 2px 16px rgba(0, 30, 255, 0.35);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .gift-cta:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15), 0 6px 32px rgba(0, 30, 255, 0.5);
+  }
+
+  .gift-cta svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+  }
+
+  .gift-cta-note {
+    margin-top: 10px;
+    font-size: 0.9rem;
+    color: var(--da-ink-soft);
+  }
+
+  /* ── What it unlocks ──────────────────────────────────────────────────────── */
+  .gift-access {
+    margin-top: clamp(34px, 6vw, 48px);
+    padding: 26px 24px;
+    background: #fff;
+    border: 1px solid var(--da-line);
+    border-radius: 16px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06), 0 2px 6px rgba(0, 0, 0, 0.04);
+    /* start, not left, so the list follows dir when the page flips to Arabic. */
+    text-align: start;
+  }
+
+  .gift-access-heading {
+    font-family: var(--font-brand);
+    font-weight: 400;
+    font-size: clamp(1.2rem, 3.4vw, 1.5rem);
+    line-height: 1.2;
+    color: var(--da-ink);
+    text-align: center;
+    margin-bottom: 18px;
+  }
+
+  .gift-access-list {
+    list-style: none;
+    display: grid;
+    gap: 13px;
+  }
+
+  .gift-access-list li {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    font-size: 0.97rem;
+    line-height: 1.5;
+    color: var(--da-ink-soft);
+  }
+
+  .gift-check {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin-top: 2px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--da-blue), var(--da-cyan));
+    display: grid;
+    place-items: center;
+  }
+
+  .gift-check svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  /* ── Disclaimer + footer ──────────────────────────────────────────────────── */
+  .gift-disclaimer {
+    margin: 26px auto 0;
+    max-width: 560px;
+    font-size: 0.68rem;
+    line-height: 1.4;
+    font-weight: 600;
+    color: #dc2626;
+    text-wrap: balance;
+  }
+
+  .gift-footer {
+    margin-top: 40px;
+    padding-top: 22px;
+    border-top: 1px solid var(--da-line);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .gift-footer-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    text-decoration: none;
+  }
+
+  .gift-footer-logo {
+    width: 30px;
+    height: auto;
+    object-fit: contain;
+  }
+
+  .footer-logo-name {
+    font-family: var(--font-brand);
+    font-size: 1.25rem;
+    line-height: 1;
+    color: var(--da-ink);
+  }
+
+  .gift-footer-links {
+    display: flex;
+    gap: 18px;
+  }
+
+  .gift-footer-links a {
+    font-size: 0.8rem;
+    color: var(--da-ink-mute);
+    text-decoration: none;
+  }
+
+  .gift-footer-links a:hover {
+    color: var(--da-primary);
+    text-decoration: underline;
+  }
+
+  /* ── Mobile ───────────────────────────────────────────────────────────────── */
+  @media (max-width: 640px) {
+    /* Clears the language toggle pinned to the top-right corner. */
+    .gift { padding-top: 56px; }
+    .gift-wrap { padding: 0 16px 44px; }
+    .gift-stage { max-width: 300px; }
+    .gift-countdown { gap: 7px; }
+    .gift-count-cell { min-width: 0; flex: 1 1 0; padding: 9px 2px; }
+    .gift-count-num { font-size: 1.3rem; }
+    .gift-access { padding: 22px 18px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gift-card { animation: none; }
+    .gift-card::after { animation: none; display: none; }
+    .gift-cta { transition: none; }
+  }
+</style>
