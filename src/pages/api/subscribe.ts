@@ -330,6 +330,51 @@ function sourceRank(label: string): number {
 // Emails are compared after trimming and lowercasing on both sides. Column B holds the
 // address exactly as it was submitted, whitespace and all, so comparing raw values makes
 // the lookup miss rows it should find.
+// ── Beevi ─────────────────────────────────────────────────────────────────────
+// A mirror of each new subscriber into the Beevi "VSL" form, so the same people exist
+// there as well as in the sheets. Purely additive: it runs after everything else is
+// already stored, in its own guarded block, and can neither change nor undo any of it.
+//
+// The id is the same one the public embed snippet carries, so it is not a secret and
+// does not belong in .env with the keys.
+const BEEVI_FORM_ID = '04e8c52f-dd2f-4ee3-a69d-aa67d61c6c84';
+
+async function forwardToBeevi(fields: {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  notes: string;
+  page: string;
+}): Promise<void> {
+  try {
+    await fetch(`https://www.beevi.co/api/forms/${BEEVI_FORM_ID}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        // first_name is the form's only required field — a 422 on a blank one would
+        // throw the whole submission away, so it always carries something.
+        first_name: fields.firstName || fields.email.split('@')[0] || 'Lead',
+        last_name: fields.lastName,
+        email: fields.email,
+        phone: fields.phone,
+        // Not asked for anywhere in this funnel; sent empty rather than omitted, which
+        // is what the embed itself does for a field left untouched.
+        company_name: '',
+        industry: '',
+        notes: fields.notes,
+        // The embed posts both of these on every submission. _beevi_hp is the honeypot
+        // and must be present and empty, or Beevi treats the post as a bot.
+        _beevi_hp: '',
+        _page: fields.page,
+      }),
+    });
+  } catch {
+    // Beevi being slow, down, or rejecting the post must never reach the visitor or
+    // disturb a lead that is already safely in the sheets.
+  }
+}
+
 function normalizeEmail(value: unknown): string {
   return typeof value === 'string' ? value.trim().toLowerCase() : '';
 }
@@ -839,6 +884,35 @@ export const POST: APIRoute = async ({ request }) => {
           await incrementBookingCount(landingBookingsSheetId, token);
         }
       })().catch(() => {});
+    }
+
+    // Mirrored into Beevi only for 'vsl' — the one list a person fills in with a keyboard
+    // in front of them, i.e. an actual new subscriber. The other lists are the same
+    // people moving through the funnel afterwards (survey logs, a booking, a buy click),
+    // so forwarding those too would post the same lead to Beevi four or five times.
+    //
+    // Its own block, deliberately not folded into the one above: a sheet or Brevo failure
+    // there must not skip this, and this must not be able to disturb any of that.
+    if (list === 'vsl' && email) {
+      const { first, last } = splitName(name);
+      await forwardToBeevi({
+        firstName: first,
+        lastName: last,
+        email: String(email),
+        phone: parsePhone(typeof phone === 'string' ? phone : '').display,
+        // Where the lead came from, so a Beevi entry is not stripped of the attribution
+        // the sheet row keeps beside it.
+        notes: [
+          buildTrafficSource(
+            utm_source || '', utm_medium || '', referrer || '',
+            typeof body.entry === 'string' ? body.entry : '',
+            cleanFbCookie(body.fbc), requestUserAgent, requestHost,
+          ),
+          utm_campaign ? `Campaign: ${utm_campaign}` : '',
+          utm_content ? `Creative: ${utm_content}` : '',
+        ].filter(Boolean).join(' · '),
+        page: typeof body.page === 'string' ? body.page : 'https://join.droparabia.com/',
+      }).catch(() => {});
     }
 
     return json({ success: true }, 200);
