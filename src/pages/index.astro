@@ -1917,6 +1917,48 @@ const trustpilotReviews = [
     try { localStorage.setItem(WATCH_PERSIST_KEY, payload); } catch { /* same */ }
   }
 
+  // Report the figures to /api/watch when the page goes away.
+  //
+  // /api/subscribe only learns how far someone got when they submit the survey, so anyone
+  // who subscribes, watches part of the VSL and then closes the tab leaves the watch
+  // columns blank forever. Because booking unlocks at 40%, those blanks are exactly the
+  // people who stalled below 40% — the stretch of the funnel we could not see. A beacon on
+  // page-hide fills them in.
+  //
+  // sendBeacon, not fetch: it is queued by the browser and survives the page being torn
+  // down, which a normal request at this point is not guaranteed to.
+  let reportedFurthest = 0;
+  function reportWatch() {
+    // Before subscribing there is no row to write to, and no email to find it by.
+    if (!sessionStorage.getItem('da_subscribed')) return;
+    const dur = Math.round(player.duration || 0);
+    const furthest = Math.round(furthestSeconds);
+    // Nothing new since the last hide — leaving and returning repeatedly must not turn into
+    // one write per switch.
+    if (!dur || !furthest || furthest <= reportedFurthest) return;
+
+    let email = '';
+    try { email = JSON.parse(sessionStorage.getItem('userData') || '{}').email || ''; } catch { /* no stored subscriber */ }
+    if (!email) return;
+
+    const payload = JSON.stringify({
+      email,
+      watched: Math.round(watchedSeconds),
+      furthest,
+      duration: dur,
+    });
+    try {
+      navigator.sendBeacon('/api/watch', new Blob([payload], { type: 'application/json' }));
+      reportedFurthest = furthest;
+    } catch { /* best-effort: this is analytics, never the visitor's problem */ }
+  }
+
+  // visibilitychange is the reliable one on mobile, where a tab is backgrounded rather than
+  // unloaded; pagehide covers a desktop close or navigation. Both can fire for one exit,
+  // which the reportedFurthest check above already makes harmless.
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') reportWatch(); });
+  window.addEventListener('pagehide', reportWatch);
+
   // Book-a-call CTA: hidden until the VSL is actually unlocked, so it shows up the
   // moment subscribing succeeds — and immediately on load for a returning visitor
   // who already subscribed earlier this session. Even once shown it stays locked
