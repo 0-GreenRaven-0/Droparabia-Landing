@@ -101,21 +101,34 @@ export const POST: APIRoute = async ({ request }) => {
     const tab = await resolveFirstTab(sheetId, token);
     if (!tab) return json({ error: 'Sheet unavailable' }, 502);
 
-    // Read the two columns alongside the email column so one read answers both questions:
-    // which row is theirs, and whether it already holds a deeper figure.
+    // Two columns, not the whole row: the email to find them by and the percentage to
+    // compare against. The homepage beacons on every tenth of the video, so this read
+    // happens several times per viewer and pulling twelve columns of a 2,000-row sheet
+    // each time was most of the cost for none of the answer.
+    //
+    // The row number is deliberately not cached between calls. Rows are deleted from this
+    // sheet whenever someone advances down the funnel, which shifts every row beneath
+    // them up by one, so a remembered position can come to point at a different person.
+    // Re-reading the email column each time is the only way a write is guaranteed to land
+    // on the row it was meant for.
     const res = await fetch(
-      `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${encodeURIComponent(tabRange(tab, `A:${PERCENT_COL}`))}`,
+      `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values:batchGet`
+        + `?ranges=${encodeURIComponent(tabRange(tab, 'B:B'))}`
+        + `&ranges=${encodeURIComponent(tabRange(tab, `${PERCENT_COL}:${PERCENT_COL}`))}`
+        + '&majorDimension=COLUMNS',
       { headers: { Authorization: `Bearer ${token}` } },
     );
     if (!res.ok) return json({ error: 'Sheet unavailable' }, 502);
-    const rows = ((await res.json()) as { values?: string[][] }).values ?? [];
+    const ranges = ((await res.json()) as { valueRanges?: { values?: string[][] }[] }).valueRanges ?? [];
+    const emails = ranges[0]?.values?.[0] ?? [];
+    const percents = ranges[1]?.values?.[0] ?? [];
 
     let rowNumber = 0;
     let existingPercent = 0;
-    for (let i = 1; i < rows.length; i++) {
-      if (normalizeEmail(rows[i][1]) === email) {
+    for (let i = 1; i < emails.length; i++) {
+      if (normalizeEmail(emails[i]) === email) {
         rowNumber = i + 1;
-        existingPercent = parseInt(String(rows[i][11] ?? '').replace('%', ''), 10) || 0;
+        existingPercent = parseInt(String(percents[i] ?? '').replace('%', ''), 10) || 0;
         break;
       }
     }

@@ -1958,6 +1958,27 @@ const trustpilotReviews = [
   // which the reportedFurthest check above already makes harmless.
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') reportWatch(); });
   window.addEventListener('pagehide', reportWatch);
+  // The video reaching its end is the one exit that doesn't necessarily hide the page.
+  player.on('ended', reportWatch);
+
+  // The exit beacon is not the only write, because an exit is not guaranteed to happen:
+  // a force-quit, a crash, or the OS reclaiming a backgrounded tab kills the page without
+  // either event firing, and the figure dies with it. So progress is also written while
+  // they are still watching, each time they cross another tenth of the video. By the time
+  // anything can go wrong, the sheet is already within 10% of the truth.
+  //
+  // Safe to repeat: the route refuses to lower a figure, so the later write of a pair
+  // simply wins and an out-of-order one is ignored.
+  const REPORT_BAND = 10;
+  let reportedBand = 0;
+  function reportWatchMilestone() {
+    const dur = player.duration || 0;
+    if (!(dur > 0)) return;
+    const band = Math.floor((furthestSeconds / dur) * 100 / REPORT_BAND);
+    if (band <= reportedBand) return;
+    reportedBand = band;
+    reportWatch();
+  }
 
   // Book-a-call CTA: hidden until the VSL is actually unlocked, so it shows up the
   // moment subscribing succeeds — and immediately on load for a returning visitor
@@ -2250,5 +2271,6 @@ const trustpilotReviews = [
     }
     if (watchedSeconds - lastSaved >= 2) { lastSaved = watchedSeconds; saveWatch(); }
     updateWatchProgressUI();
+    reportWatchMilestone();
   });
 </script>
