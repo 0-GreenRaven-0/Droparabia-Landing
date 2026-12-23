@@ -504,6 +504,19 @@ function cleanUtm(value: unknown): string {
   return /\{\{|\}\}/.test(v) ? '' : v;
 }
 
+// Pairs a human name with the numeric id behind it: 'Dec ad 1 | VSL (120251872358720783)'.
+// Either part alone is returned when that is all there is, so the result is empty only
+// when both are.
+function withId(name: unknown, id: unknown): string {
+  const n = cleanUtm(name);
+  // Meta's lead export prefixes its ids by kind — c:120251548985430783 for a campaign,
+  // ag: for an ad, as: for an ad set. The number is the id Ads Manager knows; pasted
+  // with the prefix still attached it finds nothing, so the prefix comes off here.
+  const i = cleanUtm(id).replace(/^[a-z]{1,3}:/i, '');
+  if (n && i) return `${n} (${i})`;
+  return n || i;
+}
+
 // ── Cross-source attribution ──────────────────────────────────────────────────
 //
 // A lead can meet an ad somewhere that never touches this site, and arrive here later
@@ -635,14 +648,15 @@ async function findPaidOnInstantFormSheet(
     // say, and guessing 'paid' from silence is how an organic lead gets miscounted.
     if (String(row[iOrganic] ?? '').trim().toLowerCase() !== 'false') continue;
 
-    // The name reads better, so it wins — but never at the cost of an empty cell: where
-    // Meta gave only an id, the id is written. An id identifies the ad exactly; a blank
-    // identifies nothing.
+    // Name and id together, never one or the other. The name is what a person reads and
+    // the id is what survives a rename and can be looked up in Ads Manager, and a column
+    // holding only a name is exactly how an ad becomes unidentifiable later. The pairing
+    // is stable per ad, so grouping a report by this column still works.
     return {
       trafficSource: 'Instant Form Paid Ad',
-      campaignName: cleanUtm(row[iCampaign]) || cleanUtm(row[iCampaignId]),
-      creative: cleanUtm(row[iAd]) || cleanUtm(row[iAdId]),
-      hook: cleanUtm(row[iAdset]) || cleanUtm(row[iAdsetId]),
+      campaignName: withId(row[iCampaign], row[iCampaignId]),
+      creative: withId(row[iAd], row[iAdId]),
+      hook: withId(row[iAdset], row[iAdsetId]),
     };
   }
   return null;
