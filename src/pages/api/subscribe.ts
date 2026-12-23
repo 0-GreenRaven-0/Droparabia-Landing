@@ -504,17 +504,15 @@ function cleanUtm(value: unknown): string {
   return /\{\{|\}\}/.test(v) ? '' : v;
 }
 
-// Pairs a human name with the numeric id behind it: 'Dec ad 1 | VSL (120251872358720783)'.
-// Either part alone is returned when that is all there is, so the result is empty only
-// when both are.
+// The numeric id, and nothing else. A name is editable, gets duplicated across
+// campaigns and cannot be pasted into Ads Manager; the id is none of those things. The
+// name is used only when Meta supplied no id at all, since some identifier beats none.
+//
+// Meta's lead export prefixes its ids by kind — c:120251548985430783 for a campaign,
+// ag: for an ad, as: for an ad set. The number alone is what Ads Manager recognises, so
+// the prefix comes off here.
 function withId(name: unknown, id: unknown): string {
-  const n = cleanUtm(name);
-  // Meta's lead export prefixes its ids by kind — c:120251548985430783 for a campaign,
-  // ag: for an ad, as: for an ad set. The number is the id Ads Manager knows; pasted
-  // with the prefix still attached it finds nothing, so the prefix comes off here.
-  const i = cleanUtm(id).replace(/^[a-z]{1,3}:/i, '');
-  if (n && i) return `${n} (${i})`;
-  return n || i;
+  return cleanUtm(id).replace(/^[a-z]{1,3}:/i, '') || cleanUtm(name);
 }
 
 // ── Cross-source attribution ──────────────────────────────────────────────────
