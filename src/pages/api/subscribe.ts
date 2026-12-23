@@ -489,6 +489,159 @@ async function getCarriedAttribution(
   };
 }
 
+// ── Cross-source attribution ──────────────────────────────────────────────────
+//
+// A lead can meet an ad somewhere that never touches this site, and arrive here later
+// with nothing to show for it. Two ways that happens, both common:
+//
+//   · An Instant Form ad. The form opens inside Instagram or Facebook and is filled in
+//     there, so there is no click through to us at all — no fbclid, no fbc, no UTM.
+//   · The webinar site. They click the ad and land there, and the click token is written
+//     to that site's cookie jar. Coming here afterwards on a different device, or even a
+//     different browser on the same device, that cookie is simply not readable.
+//
+// In both cases buildTrafficSource is being asked to identify a visit that genuinely
+// carries no evidence, and 'Direct Visit' is the honest answer to the question it was
+// given. The evidence exists, it is just on a different sheet, filed under the same
+// person. So when the label this request can work out is weaker than a known ad, look
+// the person up by email and by phone in the places that would know, and take the ad.
+//
+// Both sheets are readable with the main service account — no extra credentials.
+
+type PaidMatch = { trafficSource: string; campaignName: string; creative: string };
+
+// A Lebanese number reaches us in several shapes (+961 81 216 635, 03317172, 81216635),
+// and the two sides of a comparison are rarely written the same way. The last eight
+// digits are the subscriber number itself, which is the part that does not vary.
+function phoneKey(value: unknown): string {
+  const digits = String(value ?? '').replace(/[^0-9]/g, '');
+  return digits.length >= 8 ? digits.slice(-8) : '';
+}
+
+function emailKey(value: unknown): string {
+  const v = String(value ?? '').trim().toLowerCase();
+  return v.includes('@') ? v : '';
+}
+
+// Reads a whole tab once and hands back the header plus rows, so a caller can address
+// columns by name rather than by a position that a new column would silently shift.
+async function readTab(
+  spreadsheetId: string, token: string,
+): Promise<{ header: string[]; rows: string[][] } | null> {
+  const tab = await resolveFirstTab(spreadsheetId, token);
+  if (!tab) return null;
+  const res = await fetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent(tabRange(tab, 'A:Z'))}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (!res.ok) return null;
+  const values = ((await res.json()) as { values?: string[][] }).values ?? [];
+  return values.length ? { header: values[0], rows: values.slice(1) } : null;
+}
+
+function columnIndex(header: string[], name: string): number {
+  return header.findIndex((h) => String(h).trim().toLowerCase() === name.toLowerCase());
+}
+
+// The webinar site records the full click: a Traffic Source it worked out at the time,
+// the UTMs, and the fbc the click arrived with. Its label is trusted only when it is an
+// ad — an organic row there says nothing this site didn't already know.
+async function findPaidOnWebinarSheet(
+  email: string, phone: string, token: string,
+): Promise<PaidMatch | null> {
+  const sheetId = import.meta.env.GOOGLE_SHEET_WEBINAR;
+  if (!sheetId) return null;
+  const data = await readTab(sheetId, token);
+  if (!data) return null;
+
+  const { header, rows } = data;
+  const iEmail = columnIndex(header, 'Email');
+  const iPhone = columnIndex(header, 'Phone');
+  const iLabel = columnIndex(header, 'Traffic Source');
+  const iMedium = columnIndex(header, 'UTM Medium');
+  const iCampaign = columnIndex(header, 'UTM Campaign');
+  const iContent = columnIndex(header, 'UTM Content');
+  const iFbc = columnIndex(header, 'fbc');
+
+  for (const row of rows) {
+    const sameEmail = !!email && emailKey(row[iEmail]) === email;
+    const samePhone = !!phone && phoneKey(row[iPhone]) === phone;
+    if (!sameEmail && !samePhone) continue;
+
+    const label = String(row[iLabel] ?? '');
+    const medium = String(row[iMedium] ?? '').toLowerCase();
+    // The same adid test buildTrafficSource uses, applied to the token that site stored.
+    const fbclid = String(row[iFbc] ?? '').split('.').slice(3).join('.');
+    const paid = /Paid Ad/i.test(label) || medium === 'paid' || /YWRpZA|FkaWQ|hZGlk/.test(fbclid);
+    if (!paid) continue;
+
+    return {
+      trafficSource: /Paid Ad/i.test(label) ? label : 'Meta Paid Ad (Webinar)',
+      campaignName: String(row[iCampaign] ?? ''),
+      creative: String(row[iContent] ?? ''),
+    };
+  }
+  return null;
+}
+
+// Instant-form leads. Meta states outright whether the lead was paid, in is_organic, and
+// names the ad and campaign — better information than a UTM, since it cannot be dropped
+// by a browser. Rows are scanned newest-first so the most recent ad wins when someone has
+// filled in more than one form.
+async function findPaidOnInstantFormSheet(
+  email: string, phone: string, token: string,
+): Promise<PaidMatch | null> {
+  const sheetId = import.meta.env.GOOGLE_SHEET_GET_TO_KNOW_YOU;
+  if (!sheetId) return null;
+  const data = await readTab(sheetId, token);
+  if (!data) return null;
+
+  const { header, rows } = data;
+  const iEmail = columnIndex(header, 'email');
+  const iPhone = columnIndex(header, 'phone_number');
+  const iOrganic = columnIndex(header, 'is_organic');
+  const iAd = columnIndex(header, 'ad_name');
+  const iCampaign = columnIndex(header, 'campaign_name');
+
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const row = rows[i];
+    const sameEmail = !!email && emailKey(row[iEmail]) === email;
+    const samePhone = !!phone && phoneKey(row[iPhone]) === phone;
+    if (!sameEmail && !samePhone) continue;
+    // Anything other than an explicit 'false' is left alone: a blank means Meta did not
+    // say, and guessing 'paid' from silence is how an organic lead gets miscounted.
+    if (String(row[iOrganic] ?? '').trim().toLowerCase() !== 'false') continue;
+
+    return {
+      trafficSource: 'Instant Form Paid Ad',
+      campaignName: String(row[iCampaign] ?? ''),
+      creative: String(row[iAd] ?? ''),
+    };
+  }
+  return null;
+}
+
+// Both lookups run together; the webinar's answer is preferred only because it carries a
+// click token this site could in principle have seen itself. Either is better than the
+// 'Direct Visit' that would otherwise be written. Failures are swallowed deliberately:
+// an attribution label must never be the reason a lead fails to be stored.
+async function findPaidSourceElsewhere(
+  email: unknown, phoneE164: string, token: string,
+): Promise<PaidMatch | null> {
+  const e = emailKey(email);
+  const p = phoneKey(phoneE164);
+  if (!e && !p) return null;
+  try {
+    const [webinar, instantForm] = await Promise.all([
+      findPaidOnWebinarSheet(e, p, token).catch(() => null),
+      findPaidOnInstantFormSheet(e, p, token).catch(() => null),
+    ]);
+    return webinar || instantForm;
+  } catch {
+    return null;
+  }
+}
+
 // ── Booked sheet: update in place rather than delete and re-append ──
 
 // Finds the first row whose column B matches any of the given addresses, returning the row
@@ -844,6 +997,21 @@ export const POST: APIRoute = async ({ request }) => {
           if (!hook)         hook         = carried.hook;
           if (!fbc && carried.fbc) fbc = carried.fbc;
           if (!fbp && carried.fbp) fbp = carried.fbp;
+        }
+
+        // Nothing on this site could identify the visit as an ad, so ask the places that
+        // would know. Only when the label is still short of a known ad: a request that
+        // arrived with its own UTM or a live click token already has the better answer,
+        // and this must not be able to overwrite it with an older campaign.
+        if (sourceRank(trafficSource) < 3) {
+          const elsewhere = await findPaidSourceElsewhere(email, parsedPhone.e164, token);
+          if (elsewhere) {
+            trafficSource = elsewhere.trafficSource;
+            // Same rule as the carried attribution above — fill gaps, never overwrite a
+            // tag this request was actually handed.
+            if (!campaignName) campaignName = elsewhere.campaignName;
+            if (!creative)     creative     = elsewhere.creative;
+          }
         }
 
         await removeEmailFromAllSheets(email, token);
