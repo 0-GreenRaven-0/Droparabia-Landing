@@ -481,12 +481,27 @@ async function getCarriedAttribution(
   const col = (name: string) => hit.values[SHEET_HEADERS.indexOf(name)] || '';
   return {
     trafficSource: col('Traffic Source'),
-    campaignName:  col('Campaign Name'),
-    creative:      col('Creative'),
-    hook:          col('Hook'),
+    // Rows written before macros were stripped still hold '{{campaign.name}}' literals;
+    // carrying one forward would plant it on the new row as well.
+    campaignName:  cleanUtm(col('Campaign Name')),
+    creative:      cleanUtm(col('Creative')),
+    hook:          cleanUtm(col('Hook')),
     fbc:           col('fbc'),
     fbp:           col('fbp'),
   };
+}
+
+// Meta substitutes {{campaign.name}}, {{ad.name}} and {{adset.name}} into a link's
+// parameters as it serves the ad — but only where the macro was set in the ad's URL
+// parameters field. Put anywhere Meta doesn't process, or used in a placement that
+// doesn't support it, the braces arrive exactly as typed and "{{campaign.name}}" gets
+// written into the sheet as though it were the campaign's name. That is worse than an
+// empty cell: it looks like data, it is the same string on every row, and it defeats
+// every gap-filling fallback below, all of which test for a blank. Treated as the
+// nothing it is, so the real ids can be recovered from another sheet instead.
+function cleanUtm(value: unknown): string {
+  const v = String(value ?? '').trim();
+  return /\{\{|\}\}/.test(v) ? '' : v;
 }
 
 // ── Cross-source attribution ──────────────────────────────────────────────────
@@ -508,7 +523,7 @@ async function getCarriedAttribution(
 //
 // Both sheets are readable with the main service account — no extra credentials.
 
-type PaidMatch = { trafficSource: string; campaignName: string; creative: string };
+type PaidMatch = { trafficSource: string; campaignName: string; creative: string; hook: string };
 
 // A Lebanese number reaches us in several shapes (+961 81 216 635, 03317172, 81216635),
 // and the two sides of a comparison are rarely written the same way. The last eight
@@ -561,6 +576,7 @@ async function findPaidOnWebinarSheet(
   const iMedium = columnIndex(header, 'UTM Medium');
   const iCampaign = columnIndex(header, 'UTM Campaign');
   const iContent = columnIndex(header, 'UTM Content');
+  const iTerm = columnIndex(header, 'UTM Term');
   const iFbc = columnIndex(header, 'fbc');
 
   for (const row of rows) {
@@ -577,8 +593,11 @@ async function findPaidOnWebinarSheet(
 
     return {
       trafficSource: /Paid Ad/i.test(label) ? label : 'Meta Paid Ad (Webinar)',
-      campaignName: String(row[iCampaign] ?? ''),
-      creative: String(row[iContent] ?? ''),
+      // Raw ids, as that site stores them. An id is not as readable as a name, but it
+      // identifies the ad exactly and can be looked up — which is the whole point.
+      campaignName: cleanUtm(row[iCampaign]),
+      creative: cleanUtm(row[iContent]),
+      hook: cleanUtm(row[iTerm]),
     };
   }
   return null;
@@ -601,7 +620,11 @@ async function findPaidOnInstantFormSheet(
   const iPhone = columnIndex(header, 'phone_number');
   const iOrganic = columnIndex(header, 'is_organic');
   const iAd = columnIndex(header, 'ad_name');
+  const iAdId = columnIndex(header, 'ad_id');
   const iCampaign = columnIndex(header, 'campaign_name');
+  const iCampaignId = columnIndex(header, 'campaign_id');
+  const iAdset = columnIndex(header, 'adset_name');
+  const iAdsetId = columnIndex(header, 'adset_id');
 
   for (let i = rows.length - 1; i >= 0; i--) {
     const row = rows[i];
@@ -612,10 +635,14 @@ async function findPaidOnInstantFormSheet(
     // say, and guessing 'paid' from silence is how an organic lead gets miscounted.
     if (String(row[iOrganic] ?? '').trim().toLowerCase() !== 'false') continue;
 
+    // The name reads better, so it wins — but never at the cost of an empty cell: where
+    // Meta gave only an id, the id is written. An id identifies the ad exactly; a blank
+    // identifies nothing.
     return {
       trafficSource: 'Instant Form Paid Ad',
-      campaignName: String(row[iCampaign] ?? ''),
-      creative: String(row[iAd] ?? ''),
+      campaignName: cleanUtm(row[iCampaign]) || cleanUtm(row[iCampaignId]),
+      creative: cleanUtm(row[iAd]) || cleanUtm(row[iAdId]),
+      hook: cleanUtm(row[iAdset]) || cleanUtm(row[iAdsetId]),
     };
   }
   return null;
@@ -809,9 +836,9 @@ export const POST: APIRoute = async ({ request }) => {
           // Kept as sent, for the same reason as the main row below: there is no email on
           // an anonymous buy click, so nothing can carry these forward afterwards. If the
           // tag is dropped here it is gone for good.
-          utm_campaign || '',
-          utm_content  || '',
-          utm_term     || '',
+          cleanUtm(utm_campaign),
+          cleanUtm(utm_content),
+          cleanUtm(utm_term),
           '', typeof headline === 'string' ? headline : '', '', '', '',
           // No contact details on this row, but the click still has a time, an id and
           // whatever Meta cookies the visitor carried.
@@ -931,9 +958,9 @@ export const POST: APIRoute = async ({ request }) => {
       // ids are the only part of this row that cannot be worked out again later, so a tag
       // we were handed is never discarded — the Traffic Source label above is what
       // decides paid vs organic, and it does that from the click token, not from here.
-      let campaignName   = utm_campaign || '';
-      let creative       = utm_content  || '';
-      let hook           = utm_term     || '';
+      let campaignName   = cleanUtm(utm_campaign);
+      let creative       = cleanUtm(utm_content);
+      let hook           = cleanUtm(utm_term);
 
       // Which A/B/C hero hook was on screen when they signed up.
       const headlineVariant = typeof headline === 'string' ? headline : '';
@@ -1011,6 +1038,7 @@ export const POST: APIRoute = async ({ request }) => {
             // tag this request was actually handed.
             if (!campaignName) campaignName = elsewhere.campaignName;
             if (!creative)     creative     = elsewhere.creative;
+            if (!hook)         hook         = elsewhere.hook;
           }
         }
 
