@@ -501,7 +501,17 @@ async function getCarriedAttribution(
 // nothing it is, so the real ids can be recovered from another sheet instead.
 function cleanUtm(value: unknown): string {
   const v = String(value ?? '').trim();
-  return /\{\{|\}\}/.test(v) ? '' : v;
+  if (/\{\{|\}\}/.test(v)) return '';
+  // 'Aline+|+VSL+|+21/11/2026' — a plus-for-space that survived because the ad's link
+  // was encoded twice: URLSearchParams turned the %2B back into a literal plus instead
+  // of the space it stood for. Same campaign as the clean rows, but a different string,
+  // so it silently splits every report in two.
+  //
+  // Only when the value has no spaces of its own. A name may legitimately end in a plus
+  // ('General Investment | Broad adv+') and that one already has spaces, so it is left
+  // exactly as it is.
+  if (v.includes('+') && !/\s/.test(v)) return v.replace(/\+/g, ' ').trim();
+  return v;
 }
 
 // The numeric id, and nothing else. A name is editable, gets duplicated across
