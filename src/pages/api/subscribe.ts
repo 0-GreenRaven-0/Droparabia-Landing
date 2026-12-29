@@ -471,14 +471,57 @@ async function removeEmailFromAllSheets(email: string, token: string): Promise<v
 // whichever row still has this email — there's at most one, since a lead sits in exactly
 // one of these sheets until it's moved. The caller only uses this to fill in whatever its
 // own fresh request is missing, so a real UTM/fbc on the new submission still wins.
+// The survey cell holds only 'View 7 answers' as its text; the questions and answers
+// live in the cell's note, and the dropdown rebuilds from them. So carrying the survey
+// forward means carrying the note, not the text — the text alone would move a label onto
+// the new row with nothing behind it, which reads as data but opens to an empty list.
+async function readCellNote(
+  spreadsheetId: string, tab: Tab, rowNumber: number, columnIndex: number, token: string,
+): Promise<string> {
+  const range = tabRange(tab, `${String.fromCharCode(65 + columnIndex)}${rowNumber}`);
+  const res = await fetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?ranges=${encodeURIComponent(range)}`
+      + '&includeGridData=true&fields=sheets/data/rowData/values/note',
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (!res.ok) return '';
+  const data = await res.json() as { sheets?: { data?: { rowData?: { values?: { note?: string }[] }[] }[] }[] };
+  return data.sheets?.[0]?.data?.[0]?.rowData?.[0]?.values?.[0]?.note ?? '';
+}
+
+// The inverse of buildSurveyCell's note: '1. question\n→ answer', blank line between.
+function parseSurveyNote(note: string): SurveyAnswer[] {
+  return String(note || '')
+    .split(/\n\s*\n/)
+    .map((chunk) => {
+      const m = chunk.match(/^\s*\d+\.\s([\s\S]*?)\n→\s([\s\S]*)$/);
+      return m ? { q: m[1].trim(), a: m[2].trim() } : null;
+    })
+    .filter((x): x is SurveyAnswer => !!x && !!x.q && !!x.a)
+    .slice(0, 20);
+}
+
 async function getCarriedAttribution(
   email: string, token: string,
-): Promise<{ trafficSource: string; campaignName: string; creative: string; hook: string; fbc: string; fbp: string } | null> {
+): Promise<{
+  trafficSource: string; campaignName: string; creative: string; hook: string;
+  fbc: string; fbp: string; vslWatched: string; vslPercent: string; surveyAnswers: SurveyAnswer[];
+} | null> {
   const hits = await Promise.all(movableSheetIds().map((id) => findRowByEmail(id, [email], token)));
-  const hit = hits.find((h): h is NonNullable<typeof h> => h !== null);
+  const hitIndex = hits.findIndex((h) => h !== null);
+  const hit = hitIndex === -1 ? null : hits[hitIndex];
   if (!hit) return null;
 
   const col = (name: string) => hit.values[SHEET_HEADERS.indexOf(name)] || '';
+
+  // Worth a second request only when the row actually carries a survey.
+  const surveyAnswers = col('Survey Answers')
+    ? parseSurveyNote(
+        await readCellNote(movableSheetIds()[hitIndex], hit.tab, hit.rowNumber, SURVEY_COL_INDEX, token)
+          .catch(() => ''),
+      )
+    : [];
+
   return {
     trafficSource: col('Traffic Source'),
     // Rows written before macros were stripped still hold '{{campaign.name}}' literals;
@@ -488,6 +531,13 @@ async function getCarriedAttribution(
     hook:          cleanUtm(col('Hook')),
     fbc:           col('fbc'),
     fbp:           col('fbp'),
+    // How far they got into the VSL, and what they answered. Each is written once, on
+    // whichever row the lead sat on at the time, and the move below deletes that row —
+    // so without carrying them a booking loses the watch figures recorded while they
+    // were still a subscriber, and a lead moved twice loses its survey.
+    vslWatched:    col('VSL Watched'),
+    vslPercent:    col('VSL %'),
+    surveyAnswers,
   };
 }
 
@@ -995,13 +1045,17 @@ export const POST: APIRoute = async ({ request }) => {
       const watchedSecs  = Number(vsl_watched_seconds)  || 0;
       const furthestSecs = Number(vsl_furthest_seconds) || 0;
       const durationSecs = Number(vsl_duration_seconds) || 0;
-      const vslWatched = watchedSecs > 0 ? formatClock(watchedSecs) : '';
-      const vslPercent = durationSecs > 0 && furthestSecs > 0
+      // 'let', not 'const': the carry-forward below fills any of these three the current
+      // request has nothing for. A move usually carries nothing — storage is per-tab and
+      // per-device, so a lead booking from their laptop a day later sends no watch figures
+      // and no answers, and the row being replaced is about to be deleted.
+      let vslWatched = watchedSecs > 0 ? formatClock(watchedSecs) : '';
+      let vslPercent = durationSecs > 0 && furthestSecs > 0
         ? Math.min(100, Math.round((furthestSecs / durationSecs) * 100)) + '%'
         : '';
       // What they picked on the survey, one dropdown entry per question.
       const surveyAnswers = parseSurveyAnswers(body.survey_answers);
-      const surveyCell = surveyAnswers.length > 0 ? buildSurveyCell(surveyAnswers) : null;
+      let surveyCell = surveyAnswers.length > 0 ? buildSurveyCell(surveyAnswers) : null;
 
       // Meta offline-conversion fields. event_time is the moment of submission, taken
       // here rather than at export; event_id makes a re-upload de-duplicate.
@@ -1046,6 +1100,27 @@ export const POST: APIRoute = async ({ request }) => {
           if (!hook)         hook         = carried.hook;
           if (!fbc && carried.fbc) fbc = carried.fbc;
           if (!fbp && carried.fbp) fbp = carried.fbp;
+
+          // Gaps only, same rule as above: figures this request actually measured are
+          // the newer truth and always win. The percentage is compared numerically, so
+          // a stale 100% cannot be replaced by a fresh 40% from a second, shorter visit.
+          if (!vslWatched) vslWatched = carried.vslWatched;
+          if (!vslPercent) {
+            vslPercent = carried.vslPercent;
+          } else if (carried.vslPercent) {
+            const now  = parseInt(vslPercent, 10) || 0;
+            const past = parseInt(carried.vslPercent, 10) || 0;
+            if (past > now) {
+              vslPercent = carried.vslPercent;
+              if (carried.vslWatched) vslWatched = carried.vslWatched;
+            }
+          }
+          // Rebuilt rather than copied: the dropdown and the note are regenerated from
+          // the answers, so the new cell behaves like the original instead of being a
+          // label with nothing behind it.
+          if (!surveyCell && carried.surveyAnswers.length > 0) {
+            surveyCell = buildSurveyCell(carried.surveyAnswers);
+          }
         }
 
         // Nothing on this site could identify the visit as an ad, so ask the places that
